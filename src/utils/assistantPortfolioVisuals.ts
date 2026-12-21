@@ -151,6 +151,7 @@ const overviewChart = () =>
  */
 export function portfolioChartFor(question: string, topics: string[]): string {
   const q = question.toLowerCase();
+  if (/\bcase stud(y|ies)\b/.test(q)) return '';
   const cert = /certif|credential/.test(q);
   const award = /\baward|\bhonou?r|recognition/.test(q);
   const skill = /\bskill|technolog|\bclouds?\b|platform|\baws\b|azure|\bgcp\b|databricks|python|devops|discipline|strength/.test(q);

@@ -16,6 +16,7 @@ import {
 } from './livePortfolioContent.ts';
 import type { ChatAnswer, KnowledgeChunk } from './chatKnowledge.ts';
 import { isPublishedArchitectureQuestion } from './chatScope.ts';
+import { CASE_STUDIES } from '../src/data/caseStudies.ts';
 
 // Runtime-safe: type-only import from chatKnowledge (no circular init).
 
@@ -110,6 +111,98 @@ function wantsBrief(q: string): boolean {
   );
 }
 
+const words = (text: string) => ` ${text.toLowerCase().replace(/[^a-z0-9+#]+/g, ' ').trim()} `;
+
+/** The longest published name that appears in the question as whole words. */
+function named<T>(question: string, items: readonly T[], name: (item: T) => string): T | null {
+  const q = words(question);
+  return items.reduce<T | null>((best, item) => {
+    const n = words(name(item));
+    return n.trim().length > 1 && q.includes(n) && (!best || n.length > words(name(best)).length) ? item : best;
+  }, null);
+}
+
+/** Questions about one named thing get that thing, not the general summary of its section. */
+function composeNamedItem(question: string, knowledge: KnowledgeChunk[]): ComposedAnswer | null {
+  const q = question.toLowerCase();
+  const sources = (start: string) => knowledge.filter((c) => c.topic.startsWith(start)).slice(0, 1).map((c) => c.topic);
+
+  const rec = named(question, LINKEDIN_RECOMMENDATIONS, (r) => r.author);
+  if (rec) {
+    return pack(
+      `**${rec.author}** (${[rec.role, rec.relationship].filter(Boolean).join('; ')}) wrote: ${rec.quote}`,
+      [`Recommendation — ${rec.author}`],
+      ['What do other colleagues say about him?', 'What awards has he won?', 'How can I contact him?'],
+      rec.quote,
+      question
+    );
+  }
+
+  const study = named(question, CASE_STUDIES, (c) => c.title);
+  if (study && /\b(case stud(y|ies)|project|problem|solve|about|built|build|result|outcome)\b/.test(q)) {
+    const topic = `Case study — ${study.title}`;
+    const chunk = knowledge.find((c) => c.topic === topic);
+    return pack(
+      chunk?.text.startsWith(study.title) ? chunk.text : `**${study.title}** (${study.employer}, ${study.period}). ${study.problem}`,
+      [topic],
+      ['What problem did it solve?', 'Which technologies did he use?', 'What is his current role at Cisco?'],
+      chunk?.text ?? study.problem,
+      question
+    );
+  }
+
+  if (/certif|credential|\blicen[cs]e|\baccredited\b/.test(q)) {
+    const followUps = ['Show a chart of certifications by area', 'Which AI certificates does he hold?', 'What are his strongest skills?'];
+    const cert = named(question, CERTIFICATIONS, (c) => c.title);
+    const said = cert ? words(cert.title) : '';
+    const issuer = named(question, CERTIFICATIONS, (c) => c.issuer);
+    if (cert && !(issuer && words(issuer.issuer).length >= said.length)) {
+      const same = CERTIFICATIONS.filter((c) => words(c.title) === said);
+      return pack(
+        `Yes. Mohammed holds ${same
+          .map((c) => `**${c.title}** from ${c.issuer}, issued ${c.issueDate}${c.expiryDate ? ` (valid to ${c.expiryDate})` : ''}`)
+          .join(' and ')}.${cert.skills.length ? ` It covers ${cert.skills.slice(0, 5).join(', ')}.` : ''}`,
+        sources('Certifications'),
+        followUps,
+        same.map((c) => `${c.title}, ${c.issuer}, ${c.issueDate}`).join('; '),
+        question
+      );
+    }
+    if (issuer) {
+      const all = CERTIFICATIONS.filter((c) => words(c.issuer) === words(issuer.issuer));
+      return pack(
+        `From **${issuer.issuer}** he holds ${all.length}: ${all.map((c) => `${c.title} (${c.issueDate})`).join('; ')}.`,
+        sources('Certifications'),
+        followUps,
+        all.map((c) => c.title).join('; '),
+        question
+      );
+    }
+  }
+
+  if (/\b(does|is|has|can) (he|mohammed|sufyan)\b.*\b(know|use|used|familiar|work(ed)? with|experience (with|in)|good (at|with)|skilled)\b/.test(q) && !/\b(and|or|together)\b/.test(q)) {
+    const all = TECHNICAL_DISCIPLINES.flatMap((d) => (d.technologies || []).map((tech) => ({ tech, d })));
+    const hit = named(question, all, (row) => row.tech);
+    if (hit) {
+      const roles = WORK_EXPERIENCE.flatMap((c) => c.roles.map((r) => ({ c, r }))).filter(({ r }) =>
+        words(JSON.stringify(r)).includes(words(hit.tech))
+      );
+      const where = [...new Set(roles.map(({ c }) => c.company))];
+      const beside = (hit.d.technologies || []).filter((t) => t !== hit.tech).slice(0, 4);
+      return pack(
+        `Yes. **${hit.tech}** is part of his ${hit.d.title} skills${beside.length ? `, along with ${beside.join(', ')}` : ''}.${
+          where.length ? ` It appears in his work at ${where.join(' and ')}.` : ''
+        }`,
+        [`Skills — ${hit.d.title}`],
+        ['What are his strongest skills?', 'Show a chart of his skills', 'What is his current role at Cisco?'],
+        `${hit.d.title}: ${hit.d.description} ${(hit.d.technologies || []).join(', ')}`,
+        question
+      );
+    }
+  }
+  return null;
+}
+
 /** Prefer composed answers for high-traffic visitor intents. */
 export function composePortfolioAnswer(
   questionRaw: string,
@@ -123,6 +216,9 @@ export function composePortfolioAnswer(
 
   const find = (...ids: string[]) =>
     ids.map((id) => knowledge.find((c) => c.id === id)).filter(Boolean) as KnowledgeChunk[];
+
+  const item = composeNamedItem(question, knowledge);
+  if (item) return item;
 
   // —— Certifications ——
   if (/certif|credential|\blicen[cs]e|\baccredited\b/.test(q)) {
@@ -278,6 +374,24 @@ export function composePortfolioAnswer(
     );
   }
 
+  // —— Book a call —— ("call" alone must not be read as the On-Call Hero game)
+  if (
+    /\b(book|schedule|arrange|set ?up|plan)\b.*\b(call|meeting|interview|appointment|time|chat|slot)\b/.test(q) ||
+    /\b(call|meet with|speak (to|with)|talk (to|with)) (him|mohammed|sufyan)\b/.test(q)
+  ) {
+    const chunks = find('contact', 'open-to');
+    return pack(
+      [
+        'Use the **Book a call** button on this site to pick a time with Mohammed.',
+        `If you do not see it, send a message from the contact form or write to **${PERSONAL_INFO.email}**.`,
+      ].join(' '),
+      chunks.map((c) => c.topic),
+      ['How can I contact him?', 'Is he open to new opportunities?', 'What is Mohammed’s current role at Cisco?'],
+      chunks.map((c) => `${c.topic}: ${c.text}`).join('\n\n'),
+      question
+    );
+  }
+
   // —— Contact / open-to ——
   if (
     /\b(contact|email|reach|hire|message|\bcv\b|resume)\b/.test(q) ||
@@ -309,7 +423,7 @@ export function composePortfolioAnswer(
 
   // —— Experience overview / current role / security at Cisco ——
   if (
-    /\bexperience\b|\bcareer\b|\btenure\b|\bemployer\b|\broles?\b|\bcisco\b|\bhcl\b|\btcs\b|\btata\b|worked at|zero.?trust|\bsecurity\b|current role|what does he do/.test(
+    /\bexperience\b|\bcareer\b|\btenure\b|\bemployer\b|\broles?\b|\bcisco\b|\bhcl\b|\btcs\b|\btata\b|worked at|zero.?trust|\bsecurity\b|current role|what does he do|where does (he|mohammed|sufyan) work|work(s|ing)? now/.test(
       q
     )
   ) {
@@ -332,7 +446,7 @@ export function composePortfolioAnswer(
     const employersNamed = [/cisco/, /hcl/, /\btcs\b|tata/].filter((name) => name.test(q)).length;
     const comparing = employersNamed > 1 && /compare|versus|\bvs\b|differ/.test(q);
 
-    if (!comparing && /current role|what does he do|at cisco|cisco role|project atlas|sto\b/.test(q) && !/before/.test(q)) {
+    if (!comparing && /current role|what does he do|where does (he|mohammed|sufyan) work|work(s|ing)? now|at cisco|cisco role|project atlas|sto\b/.test(q) && !/before/.test(q)) {
       return pack(
         `${PERSONAL_INFO.name} is currently a ${ciscoRole?.role || 'Software Engineer'} at ${cisco?.company || 'Cisco Systems Inc.'} (${ciscoRole?.period || cisco?.tenure || 'Aug 2026 — Present'}). ${ciscoRole?.domain || 'Security & Trust Organization (STO) CTO Operations · Project Atlas'}. Focus: ${(ciscoRole?.highlights || []).slice(0, 2).join(' ')}`,
         chunks.filter((c) => /cisco|about/i.test(c.id)).map((c) => c.topic),

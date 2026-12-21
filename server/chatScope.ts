@@ -29,6 +29,9 @@ const OUT_OF_SCOPE_PATTERNS: RegExp[] = [
   // Opinion / career coaching for the visitor (not facts about Mohammed)
   /\bwhat (do you think|should i)\b/i,
   /\b(my career|my resume|my website|my app|my project)\b/i,
+  // General knowledge and chores that have nothing to do with the portfolio
+  /\b(write|generate|create)\b[\s\S]{0,30}\b(script|code|program|function|essay|poem|story)\b/i,
+  /\b(president|prime minister|world cup|restaurants?|recipes?|weather|jokes?|movies?|lyrics)\b/i,
 ];
 
 /**

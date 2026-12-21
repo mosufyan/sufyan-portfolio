@@ -171,6 +171,30 @@ describe('chatKnowledge', () => {
     expect(result.sources.join(' ')).toMatch(/Firewall Defender/);
   });
 
+  it.each(['How do I book a call?', 'Can I schedule a meeting with him?', 'I want to talk to Mohammed'])(
+    'answers “%s” with booking, not a game',
+    (question) => {
+      const result = answerPortfolioQuestion(question);
+      expect(result.answer).toMatch(/Book a call/);
+      expect(result.sources.join(' ')).not.toMatch(/Arcade/);
+    }
+  );
+
+  it('answers about the one person, certificate, skill or project that was named', () => {
+    const rec = answerPortfolioQuestion('What did Alex Medovar say about him?');
+    expect(rec.answer).toMatch(/Alex Medovar/);
+    expect(rec.answer).not.toMatch(/Omar Khalid/);
+    expect(answerPortfolioQuestion('Does he have the Associate Cloud Engineer certification?').answer).toMatch(/^Yes\..*Associate Cloud Engineer/);
+    expect(answerPortfolioQuestion('Does he know RabbitMQ?').answer).toMatch(/^Yes\..*RabbitMQ/);
+    expect(answerPortfolioQuestion('Tell me about the Security graph analytics case study').answer).toMatch(/Security graph analytics/);
+    expect(answerPortfolioQuestion('Where does he work now?').answer).toMatch(/Cisco/);
+  });
+
+  it.each(['Who is the president?', 'Recommend a restaurant', 'Write me a Python script to sort a list'])(
+    'does not answer “%s” from the portfolio',
+    (question) => expect(answerPortfolioQuestion(question).sources).toHaveLength(0)
+  );
+
   it('truncates overly long questions safely', () => {
     const result = answerPortfolioQuestion(`Cisco role? ${'x'.repeat(2000)}`);
     expect(result.answer.length).toBeGreaterThan(0);

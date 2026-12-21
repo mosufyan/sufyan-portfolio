@@ -254,7 +254,7 @@ export const ARCHITECTURE_FLOWS: ArchitectureFlow[] = [
   { id: 'owner-assistant', title: 'Owner Assistant flow', keywords: ['owner assistant', 'assistant', 'confirm card', 'pending'], chart: OWNER_ASSISTANT_SEQUENCE },
   { id: 's2s', title: 'Live speech-to-speech flow', keywords: ['s2s', 'live voice', 'speech-to-speech', 'speech to speech', 'realtime', 'live call'], chart: S2S_SEQUENCE },
   { id: 'ptt', title: 'Push-to-talk flow', keywords: ['ptt', 'push-to-talk', 'push to talk', 'whisper', 'elevenlabs', 'voice'], chart: PTT_SEQUENCE },
-  { id: 'otp', title: 'Email OTP flow', keywords: ['otp', 'one-time', 'verification code', 'email code', 'verify email'], chart: OTP_SEQUENCE },
+  { id: 'otp', title: 'Email OTP flow', keywords: ['otp', 'one-time', 'verification code', 'email code', 'verify email', 'sign-in flow', 'sign in flow'], chart: OTP_SEQUENCE },
   { id: 'chat', title: 'Chat & RAG flow', keywords: ['chat', 'rag', 'vector', 'retrieval', 'live agent', 'handoff'], chart: CHAT_SEQUENCE },
   { id: 'security', title: 'Request security flow', keywords: ['security flow', 'request flow', 'defense', 'defence', 'layers', 'edge', 'turnstile', 'cloudflare'], chart: FLOW_CHART },
   { id: 'system', title: 'Whole-stack overview', keywords: ['architecture', 'stack', 'overview', 'system', 'infrastructure', 'diagram', 'flow', 'how is it built', 'how it works'], chart: SYSTEM_FLOW },

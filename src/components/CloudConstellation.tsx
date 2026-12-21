@@ -108,7 +108,7 @@ export default function CloudConstellation({
         certs: academyCerts,
       },
     ];
-  }, []);
+  }, [CERTIFICATIONS]);
 
   const [selectedPillarId, setSelectedPillarId] = useState<ProviderPillar['id']>('aws');
   const activePillar = pillars.find((p) => p.id === selectedPillarId) ?? pillars[0];

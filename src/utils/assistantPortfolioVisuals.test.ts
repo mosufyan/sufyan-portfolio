@@ -34,6 +34,12 @@ describe('portfolioChartFor', () => {
     expect(chart('उनके पास कौन से प्रमाणपत्र हैं?', ['Certifications — Cloud'])).toMatchObject({ type: 'donut' });
   });
 
+  it('does not mistake a case study for his studies', () => {
+    expect(portfolioChartFor('Tell me about the security data platform case study', ['Case study — Security data platform'])).toBe('');
+    expect(portfolioChartFor('Show me his case studies', ['Case study — Security data platform'])).toBe('');
+    expect(chart('What did he study at university?')).toMatchObject({ title: 'Education' });
+  });
+
   it('adds nothing to contact questions, refusals or answers that already have a chart', () => {
     expect(portfolioChartFor('How can I contact him?', ['Contact'])).toBe('');
     const refusal = { answer: 'No.', sources: [] };
