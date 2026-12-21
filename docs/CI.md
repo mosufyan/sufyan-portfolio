@@ -23,6 +23,7 @@ flowchart LR
     J[Deploy Cloud Run]
     J --> K[Post-deploy smoke]
     K --> L[GitHub Release tag]
+    L --> M[Delete old images]
   end
   B --> H
   G --> H
@@ -40,7 +41,7 @@ flowchart LR
   class B ai
   class D edge
   class F data
-  class G,I,J,K,L gate
+  class G,I,J,K,L,M gate
 ```
 
 ---
@@ -50,9 +51,13 @@ flowchart LR
 | Event | What runs |
 |-------|-----------|
 | **Pull request → `main`** | All checks except Deploy |
-| **Push / merge → `main`** | Same checks (SemVer skipped) + **Firestore rules/indexes deploy** + **Deploy Cloud Run** + release tag |
+| **Push / merge → `main`** | Same checks (SemVer skipped) + **Firestore rules/indexes deploy** + **Deploy Cloud Run** + release tag + old-image clean-up |
 
 Concurrency: one run per branch/ref; newer PR pushes cancel in-progress runs.
+
+### Who can merge
+
+`main` only accepts pull requests, and each one needs the owner's approval (ruleset **Owner approval before main**). Force pushes and deleting `main` are blocked. GitHub does not let anyone approve their own pull request, so for one opened from the owner's account the owner ticks the bypass option on the pull request page. Checks are not a merge requirement in GitHub, so wait for them to be green; a failed check on `main` still stops the deploy. Workflows from outside contributors wait for the owner's approval, and merged branches are deleted.
 
 ---
 
@@ -106,7 +111,7 @@ Concurrency: one run per branch/ref; newer PR pushes cancel in-progress runs.
 
 ### Arcade E2E (games × devices × themes)
 - **Significance:** The arcade is off by default, so the main E2E only proves it stays hidden. This job opens the picker and every game on phone and tablet (touch, both ways up), laptop and a 4K viewport in light and dark themes with both the cyan and amber accents: the first-play walkthrough shows and passes axe, the game starts from its last step, fits the screen without sideways scrolling, pauses and resumes, passes axe, draws in the chosen accent (DOM colours or canvas pixels; no cyan left in amber), and Packet Runner plays to a game-over score saved as a personal best. It also turns the device mid-run in every game, taps a touchscreen laptop, and checks the walkthrough's keyboard / touch toggle, Skip, that it is remembered, the mid-game ? help, deep links, the featured game, one-game mode and the Site Controls preview.
-- **How:** `npm run test:e2e:install` → `npm run test:e2e:arcade` (`playwright.arcade.config.ts` starts Vite and loads the dev-only `arcade-preview.html`; no build, backend or Firebase). Report and traces upload as `playwright-report-arcade` on failure. Specs live in `e2e-arcade/`.
+- **How:** Six jobs side by side, one per screen size, each with its own report. A placeholder settings file is written first, because the preview page loads the sign-in code. `npm run test:e2e:install` → `npm run test:e2e:arcade -- --project=<size>` (`playwright.arcade.config.ts` starts Vite and loads the dev-only `arcade-preview.html`; no build, backend or Firebase). Report and traces upload as `playwright-report-arcade` on failure. Specs live in `e2e-arcade/`.
 
 ### Bundle size
 - **Significance:** Guards accidental JS bloat that hurts first load.
@@ -118,7 +123,7 @@ Concurrency: one run per branch/ref; newer PR pushes cancel in-progress runs.
 
 ### Gitleaks (secrets)
 - **Significance:** Stops accidental commit of API keys/tokens.
-- **How:** Working-tree `gitleaks detect --no-git` with `.gitleaks.toml` (avoids permanent red from rotated historical secrets).
+- **How:** Working-tree `gitleaks detect --no-git` with `.gitleaks.toml`. One exception: the field name `isVpnSuspected` in the iPhone app's sample data looks like a LinkedIn client id. GitHub's own secret scanning and push protection are also on.
 
 ### Bandit check
 - **Significance:** Python SAST if any tracked `.py` exists (no-op skip when none).
@@ -126,11 +131,11 @@ Concurrency: one run per branch/ref; newer PR pushes cancel in-progress runs.
 
 ### Semgrep
 - **Significance:** JS/TS security patterns (injection, unsafe APIs, etc.).
-- **How:** `semgrep` with `p/javascript`, `p/typescript`, `p/security-audit`.
+- **How:** `semgrep` with `p/javascript`, `p/typescript`, `p/security-audit`. Reviewed lines carry a `nosemgrep` comment that names the rule and says why.
 
 ### Code Guard check (CodeQL)
 - **Significance:** Deeper semantic vulnerability analysis for JS/TS.
-- **How:** `github/codeql-action` init → autobuild → analyze (config under `.github/codeql/`). Analysis always runs; SARIF upload to GitHub Code Scanning is best-effort (`continue-on-error`) so private repos without Code Scanning / GHAS enabled do not fail the PR gate on a 403 upload.
+- **How:** `github/codeql-action` init → autobuild → analyze (config under `.github/codeql/`). Analysis always runs; SARIF upload to GitHub Code Scanning is best-effort (`continue-on-error`), so an upload problem does not fail the check.
 
 ### Docker build
 - **Significance:** Proves the Cloud Run image builds (multi-stage Node slim).
@@ -143,7 +148,7 @@ Concurrency: one run per branch/ref; newer PR pushes cancel in-progress runs.
 ### Deploy Cloud Run + Firestore (`main` only)
 - **Significance:** Production delivery after all gates.
 - **How:** Workload Identity → **`firebase deploy --only firestore:rules,firestore:indexes`** (ADC; no Firebase CI token) → build/push Artifact Registry image → `gcloud run deploy` → smoke `/api/uptime`, `/api/health`, `/api/status`, `/api/chat/status` + SPA Firebase `apiKey` bake check → create `v*` tag + GitHub Release if missing.
-- **Old images:** after the smoke test and release tag, `scripts/cleanup-images.mjs --delete` removes old images. It keeps the 3 newest releases (`KEEP_IMAGES`) and whatever the live service uses, and a failure is only a warning. `npm run ci:local -- --deploy` does the same. Run the script without `--delete` to preview. The deploy SA needs `roles/artifactregistry.repoAdmin` on the image store.
+- **Old images:** after the smoke test and release tag, `scripts/cleanup-images.mjs --delete` removes old images. It keeps the 2 newest releases (`KEEP_IMAGES`), the live one and the one to go back to, and whatever the live service uses, and a failure is only a warning. `npm run ci:local -- --deploy` does the same. Run the script without `--delete` to preview. The deploy SA needs `roles/artifactregistry.repoAdmin` on the image store.
 - **IAM:** deploy SA has `roles/firebaserules.admin` + `roles/datastore.indexAdmin` + `roles/serviceusage.serviceUsageViewer` + `roles/serviceusage.serviceUsageConsumer` (firebase-tools checks API enablement via Service Usage; granted; also in `scripts/setup-github-actions-deploy.sh` for new setups).
 
 ---
@@ -166,9 +171,9 @@ npm run test:e2e:arcade     # every arcade game × 5 viewports × light / dark �
 
 Pre-commit (Husky): Gitleaks + typecheck (+ rules lint when `*.rules` staged).
 
-### All of it in one command (no GitHub Actions minutes needed)
+### All of it in one command
 
-> **Temporary fallback.** GitHub Actions stays the real gate and deploy path. Use this only while the monthly Actions minutes are used up; it is not part of the documented architecture.
+> **Fallback.** GitHub Actions is the real gate and deploy path. Use the deploy options only when GitHub is unavailable, and never while a CI deploy is running.
 
 ```bash
 npm run ci:local                     # every job above + gitleaks, bandit, semgrep, docker, trivy (when installed)
@@ -191,7 +196,7 @@ Checks run with a clean environment like GitHub Actions; only the deploy steps r
 
 One-time GCP WIF setup: `./scripts/setup-github-actions-deploy.sh`.
 
-**Runtime secrets** live in one Secret Manager entry, `portfolio-secrets`, because Google bills per stored version. `server/secretBundle.ts` spreads it into the environment at startup; until the switch is made, the separate secrets keep working. `node scripts/site-settings.mjs plan | combine | switch` makes the switch, staging it with no visitors first. Afterwards, change values with `node scripts/site-settings.mjs set NAME`, not the `wire-*-secrets.sh` scripts.
+**Runtime secrets** live in one Secret Manager entry, `portfolio-secrets`, because Google bills per stored version. Cloud Run passes it in as `APP_SECRETS`, and `server/secretBundle.ts` spreads it into the environment at startup. The live site has used it since 2026-12-20. Change a value with `node scripts/site-settings.mjs set NAME` (it reads the new value from the environment variable of the same name). Do not use the `wire-*-secrets.sh` scripts: they create separate secrets, and the combined one wins over them. CI never reads or changes these values.
 
 ---
 

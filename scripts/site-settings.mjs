@@ -110,7 +110,7 @@ const stagedTarget = (service) => service.status.traffic.find((target) => target
 
 async function plan() {
   const names = separateSecrets(await describeService()).map((item) => item.name);
-  console.log(names.length ? `To ${BUNDLE} (${names.length}): ${names.join(', ')}` : 'Already combined.');
+  console.log(names.length ? `To the combined secret (${names.length}): ${names.join(', ')}` : 'Already combined.');
 }
 
 async function combine() {

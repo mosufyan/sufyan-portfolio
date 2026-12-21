@@ -201,4 +201,4 @@ GROK_API_KEY=...
 # METRICS_TOKEN=...   # gate GET /api/metrics when publicly scrapable
 ```
 
-Wire chat secrets to Cloud Run: `./scripts/wire-chat-llm-secrets.sh` (reads `.env`).
+On Cloud Run these live in one combined secret, `portfolio-secrets`. Change a value with `node scripts/site-settings.mjs set NAME`; see [CI.md](./CI.md).

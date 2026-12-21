@@ -31,6 +31,8 @@ const scenes = await build({
   entryPoints: [path.join(here, 'festive.ts')],
   bundle: true, format: 'iife', target: 'safari17', minify: true, charset: 'utf8', write: false, logLevel: 'warning',
 });
+// Reviewed: only this repo's own bundled code goes into the page, with '</script' escaped, at build time on a developer's Mac.
+// nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag
 fs.writeFileSync(path.join(out, 'festive.html'), `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}canvas,div{position:fixed;inset:0;width:100%;height:100%}</style>
@@ -45,6 +47,8 @@ const card = await build({
 const cardJs = card.outputFiles[0].text
   .replaceAll('/pwa-192x192-amber.png', tile('pwa-192x192-amber.png')).replaceAll('/pwa-192x192.png', tile('pwa-192x192.png')).replaceAll('/assets/aistudio/Sufyan_hero_portrait.png', tile('assets/aistudio/Sufyan_hero_portrait.png'))
   .replaceAll('</script', '<\\/script');
+// Reviewed: only this repo's own bundled code goes into the page, with '</script' escaped, at build time on a developer's Mac.
+// nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag
 fs.writeFileSync(path.join(out, 'share.html'), `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'"><script>${cardJs}</script>`);
 
 // The website's CV page. It asks for the same web fonts as the website and uses the system's when offline.
@@ -80,10 +84,13 @@ const cvJs = cv.outputFiles[0].text
   .replaceAll('/pwa-192x192-amber.png', tile('pwa-192x192-amber.png')).replaceAll('/pwa-192x192.png', tile('pwa-192x192.png')).replaceAll('/assets/aistudio/Sufyan_hero_portrait.png', tile('assets/aistudio/Sufyan_hero_portrait.png'))
   .replaceAll('</script', '<\\/script');
 const webFonts = fs.readFileSync(path.join(root, 'index.html'), 'utf8').match(/https:\/\/fonts\.googleapis\.com\/css2[^"]+/)[0];
-fs.writeFileSync(path.join(out, 'cv.html'), `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=1024">
+const cvHead = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=1024">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com">
 <link rel="stylesheet" href="${webFonts}" media="print" onload="this.media='all'"><style>${cvCss}
-[role="dialog"]{visibility:hidden}body{overflow:visible!important}</style><body><script>${cvJs}</script>`);
+[role="dialog"]{visibility:hidden}body{overflow:visible!important}</style><body>`;
+// Reviewed: only this repo's own bundled code goes into the page, with '</script' escaped, at build time on a developer's Mac.
+// nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag
+fs.writeFileSync(path.join(out, 'cv.html'), `${cvHead}<script>${cvJs}</script>`);
 
 // Test builds only (left out of Release by the project settings). Never reaches a database.
 await build({

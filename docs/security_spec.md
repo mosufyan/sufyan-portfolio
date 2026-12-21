@@ -27,7 +27,7 @@ flowchart LR
 
 ## 📏 Phase 0: Data Invariants
 1. **Owner-Only Mutations**: Only the verified portfolio owner (`sufyan.net@gmail.com` with `email_verified == true` or a trusted UID record in `/admins/{uid}`) may create, update, or delete announcements.
-2. **Public Non-PII Read**: `/announcements` stores strictly public portfolio announcements (no emails, phones, or PII) and is readable by visitors without authentication.
+2. **Public Non-PII Read**: `/announcements` stores strictly public portfolio announcements (no emails, phones, or PII) and is readable by visitors without authentication. Visitors can list only `published` posts, or `scheduled` posts with `0 < scheduledAtMs <= now`; drafts and posts not yet due are admin-only.
 3. **Immutable Provenance & Temporal Integrity**: `authorUid` must match `request.auth.uid`, `createdAt == request.time` on creation, `createdAt` and `authorUid` are immutable on updates, and `updatedAt == request.time`.
 4. **Strict Field Allowlisting**: Extra/ghost fields (`isVerified`, `role`, etc.) are rejected via `keys().hasOnly(...)` on create and `affectedKeys().hasOnly(...)` on update.
 5. **Admin Self-Promotion Impossible**: `/admins/{adminId}` denies all client `list`, `create`, `update`, and `delete` operations.
@@ -45,6 +45,7 @@ flowchart LR
 10. Owner injects invalid `badge` value (`"HACKED"`) -> **DENIED** (`badge in [...]`).
 11. Oversized `summary` (> 600 chars) or `title` (> 180 chars) or document ID (> 128 chars / invalid chars) -> **DENIED**.
 12. Authenticated user attempts `create` or `list` on `/admins/{uid}` -> **DENIED** (`allow list, create, update, delete: if false`).
+13. Visitor `list` on `/announcements` with no filter, or for drafts or posts not yet due -> **DENIED** (`isPubliclyListableAnnouncement()`).
 
 ## 📏 CV Download Audit Logs (`/cv_downloads/{downloadId}`) Invariants
 6. **Strict PII Isolation**: `/cv_downloads` contains `visitorEmail`, `visitorPhone`, and `ipAddress`. Public visitors and non-owner signed-in users are strictly forbidden from reading (`get` or `list`) any document. Only verified owner `sufyan.net@gmail.com` (or trusted `/admins/{uid}`) may read/list/delete.
@@ -80,7 +81,7 @@ flowchart LR
 - Spoofed `actorUid` or `createdByUid` or `updatedByUid` differing from `request.auth.uid` -> **DENIED**.
 
 ## 📏 Portfolio CMS (`/portfolio_*`) Invariants
-15. **Public Non-Deleted Bodies**: `/portfolio_certifications`, `/portfolio_awards`, `/portfolio_recommendations`, and `/portfolio_disciplines` allow public `get`/`list` only when `deleted == false` (or the field is absent). Soft-deleted cloud docs must not be readable by visitors.
+15. **Public Non-Deleted Bodies**: `/portfolio_certifications`, `/portfolio_awards`, `/portfolio_recommendations`, and `/portfolio_disciplines` allow public `list` only when `deleted == false`, and public `get` when `deleted == false` or the field is absent. A list rule must not accept a missing field: that let an unfiltered list return removed items. Soft-deleted cloud docs must not be readable by visitors.
 16. **Seed Hides Are Markers Only**: `/portfolio_seed_hides/{hideId}` stores `collection` + `entityId` (+ author/timestamps) — no portfolio body text. Public may `get`/`list` markers; only admins create/update/delete. `collection` must be one of the four CMS body collections above.
 17. **Admin-Only Writes + Schema Bounds**: CMS creates/updates require `isAdmin()`, valid IDs, string length caps, `deleted == false` on write payloads for body collections, and `hasAuthorAndTimestamps`. Hard deletes are admin-only.
 18. **Experience Role Depth**: `/portfolio_experience/{companyKey}` allows public read; writes require `companyKey in ['cisco','hcl','tcs']`, matching `companyKey` field, and deep `isValidExperienceRoles` validation (role/period/highlights/technologies bounds per role).
@@ -88,7 +89,8 @@ flowchart LR
 20. **CMS Audit Trail**: Owner CMS upserts/deletes emit `admin_audit_logs` events with `action == 'cms_mutated'` (allowed by `isValidAdminAuditLog`).
 
 ## 🧨 Portfolio CMS Dirty Dozen Checks
-- Public visitor `list`/`get` on a CMS doc with `deleted: true` -> **DENIED** (`isPublicCmsDoc()`).
+- Public visitor `get` on a CMS doc with `deleted: true` -> **DENIED** (`isPublicCmsDoc()`).
+- Public visitor `list` on a CMS collection without `deleted == false` in the query -> **DENIED** (`isListableCmsDoc()`).
 - Non-admin signed-in user `create`/`update`/`delete` on any `/portfolio_*` body collection -> **DENIED**.
 - Admin create on `/portfolio_seed_hides` with unknown `collection` or missing `entityId` -> **DENIED**.
 - Admin write on `/portfolio_experience/foo` (invalid company key) -> **DENIED**.

@@ -24,9 +24,9 @@
 <p align="center">
   <a href="https://github.com/mosufyan/sufyan-portfolio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/mosufyan/sufyan-portfolio/actions/workflows/ci.yml/badge.svg" /></a>
   <a href="https://www.mohammedsufyan.com/"><img alt="Live" src="https://img.shields.io/badge/site-mohammedsufyan.com-0ea5e9?style=flat" /></a>
-  <a href="./package.json"><img alt="Version" src="https://img.shields.io/badge/version-v1.12.2-22c55e?style=flat" /></a>
+  <a href="./package.json"><img alt="Version" src="https://img.shields.io/badge/version-v1.12.4-22c55e?style=flat" /></a>
   <img alt="Node" src="https://img.shields.io/badge/node-22+-339933?style=flat&logo=node.js&logoColor=white" />
-  <img alt="Tests" src="https://img.shields.io/badge/tests-700%2B_passing-10b981?style=flat" />
+  <img alt="Tests" src="https://img.shields.io/badge/tests-1000%2B_passing-10b981?style=flat" />
   <img alt="E2E" src="https://img.shields.io/badge/E2E-phone_·_tablet_·_desktop-8b5cf6?style=flat" />
   <img alt="Languages" src="https://img.shields.io/badge/languages-8-f59e0b?style=flat" />
   <img alt="PWA" src="https://img.shields.io/badge/PWA-installable-ec4899?style=flat" />
@@ -166,7 +166,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm run precommit` | Gitleaks + typecheck + rules lint |
 | `npm run release -- 1.1.20` | SemVer bump + annotated `v*` tag |
 
-> PRs fail if `package.json` still uses an already-released `v*` tag (**SemVer tag** check) — bump before merge. After a green deploy on `main`, CI publishes the matching GitHub Release. Full CI check list: [docs/CI.md](./docs/CI.md).
+> PRs fail if `package.json` still uses an already-released `v*` tag (**SemVer tag** check) — bump before merge. Merging to `main` needs the owner's approval, then deploys. After a green deploy on `main`, CI publishes the matching GitHub Release. Full CI check list: [docs/CI.md](./docs/CI.md).
 
 ## 📚 Docs
 
@@ -179,6 +179,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | 💸 [External tools & costs](./docs/EXTERNAL_TOOLS_AND_COSTS.md) | Firebase, Upstash, Grok, Cloudflare, GCP |
 | 🧪 [Local testing](./docs/LOCAL_TESTING.md) | Run and test everything on your machine |
 | 📊 [Portfolio assessment](./docs/PORTFOLIO_ASSESSMENT.md) | Maturity scores, gaps, ops checklist |
+| 📱 [iPhone app](./ios/README.md) | Run, build and test the native app |
 
 ## 🗺️ Layout
 
@@ -187,6 +188,8 @@ src/                 React UI · Owner Console · CMS · Chat · Role fit · Arc
 server.ts            Express APIs + SPA hosting (+ /api/metrics)
 server/              Security, chat, vector, AI providers, role fit, backup, SEO, observability
 e2e/                 Playwright + axe tests (3 viewports × 4 themes)
+e2e-arcade/          Arcade tests (every game × devices × themes)
+ios/                 Native iPhone app (SwiftUI)
 docs/                Architecture · security · CI · costs · assessment
 firestore.rules      Default-deny schema-validated rules (CMS + seed hides)
 firestore.indexes.json  Announcements + CMS deleted/updatedAt composites
@@ -195,4 +198,4 @@ firestore.indexes.json  Announcements + CMS deleted/updatedAt composites
 
 ## 📜 License
 
-Private portfolio source. All rights reserved © Mohammed Sufyan.
+The source is public to read. No licence to reuse it is granted. All rights reserved © Mohammed Sufyan.

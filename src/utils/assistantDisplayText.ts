@@ -2,7 +2,8 @@
  * Normalize assistant/caption text for on-screen display:
  * restore spoken-style emails/URLs to literal forms, keep contact facts readable.
  */
-const SPOKEN_DOT = /\s*(?:dot|period|point|devotee)\s*/gi;
+/** Always between spaces, so words that contain "dot" stay whole and matching cannot backtrack. */
+const SPOKEN_DOT = /\s+(?:dot|period|point|devotee)\s+/gi;
 const SPOKEN_SLASH = /\s+(?:slash|\/)\s+/gi;
 
 /** "dot", "at" and "slash" as voice replies spell them in the site's other languages. */
@@ -28,7 +29,7 @@ function nativeSpellingToEnglish(text: string): string {
 /** Collapse “sufyan dot net at gmail dot com” → sufyan.net@gmail.com (best-effort). */
 export function restoreSpokenEmail(text: string): string {
   return text.replace(
-    /\b([a-z0-9][a-z0-9_+-]*(?:\s*(?:dot|period|point|devotee)\s*[a-z0-9_+-]+)+)\s+(?:at|@)\s+([a-z0-9][a-z0-9-]*(?:\s*(?:dot|period|point|devotee)\s*[a-z0-9-]+)+)\b/gi,
+    /\b([a-z0-9][a-z0-9_+-]*(?:\s+(?:dot|period|point|devotee)\s+[a-z0-9_+-]+)+)\s+(?:at|@)\s+([a-z0-9][a-z0-9-]*(?:\s+(?:dot|period|point|devotee)\s+[a-z0-9-]+)+)\b/gi,
     (_full, local: string, domain: string) => {
       const left = local.replace(SPOKEN_DOT, '.');
       const right = domain.replace(SPOKEN_DOT, '.');
@@ -40,7 +41,7 @@ export function restoreSpokenEmail(text: string): string {
 /** Collapse “linkedin.com slash in slash mohammed-sufyan” → linkedin.com/in/mohammed-sufyan. */
 export function restoreSpokenUrlPath(text: string): string {
   return text.replace(
-    /\b((?:https?:\/\/)?(?:www\.)?(?:linkedin\.com|github\.com|mohammedsufyan\.com)(?:\s*(?:slash|\/)\s*[a-z0-9._~-]+)+)\b/gi,
+    /\b((?:https?:\/\/)?(?:www\.)?(?:linkedin\.com|github\.com|mohammedsufyan\.com)(?:(?:\s*\/\s*|\s+slash\s+)[a-z0-9._~-]+)+)\b/gi,
     (full) => full.replace(SPOKEN_SLASH, '/').replace(/\s+/g, '')
   );
 }
@@ -72,8 +73,7 @@ export function enforceCanonicalContact(
   }
   const linkedin = (contacts.linkedin || '').trim();
   if (linkedin) {
-    const path = linkedin.replace(/^https?:\/\//i, '').replace(/^www\./i, '');
-    const bare = path.replace(/^linkedin\.com/i, 'linkedin.com');
+    const bare = linkedin.replace(/^https?:\/\//i, '').replace(/^www\./i, '');
     out = out.replace(
       new RegExp(`(?:https?:\\/\\/)?(?:www\\.)?${escapeRegExp(bare)}`, 'gi'),
       linkedin
@@ -82,16 +82,18 @@ export function enforceCanonicalContact(
     // one. Other people's profiles are left alone.
     const slug = (value: string) => value.toLowerCase().replace(/[^a-z]/g, '');
     const own = slug(bare.split('/').pop() || '');
+    let linked = false;
     out = out.replace(
-      /(?:https?:\/\/)?(?:www\.)?linkedin\.com(?:\/[a-z0-9._~%/-]*)?/gi,
-      (found) => {
-        const path = slug(found.replace(/^.*?linkedin\.com/i, '').replace(/^\/in\b/i, ''));
-        const trail = /[.]$/.test(found) ? '.' : '';
+      /(?<![\w.-])(?:https?:\/\/)?(?:www\.)?linkedin\.com(?![\w-]|\.\w)(\/[a-z0-9._~%/-]*)?/gi,
+      (found, rest: string = '') => {
+        linked = true;
+        const path = slug(rest.replace(/^\/in\b/i, ''));
+        const trail = found.endsWith('.') ? '.' : '';
         return !path || path === own ? `${linkedin}${trail}` : found;
       }
     );
     // Contact answers that name LinkedIn without any address still get the link.
-    if (email && out.includes(email) && LINKEDIN_WORD.test(out) && !/linkedin\.com/i.test(out)) {
+    if (email && out.includes(email) && LINKEDIN_WORD.test(out) && !linked) {
       out = `${out.trimEnd()}\n\nLinkedIn: ${linkedin}`;
     }
   }

@@ -219,9 +219,14 @@ jobs:
           retention-days: 7
 
   e2e-arcade:
-    name: Arcade E2E (games × devices × themes)
+    name: Arcade E2E (${{ matrix.device }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
+    # One machine per screen size, side by side: all 1,140 tests on one machine do not fit in the limit.
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [phone, phone-landscape, tablet, tablet-landscape, laptop, tv-4k]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -233,15 +238,20 @@ jobs:
         run: npm run test:e2e:install
       # The arcade is off by default on the site, so these play every game through the dev-only
       # arcade-preview.html (Vite dev server, no backend, browser blocks non-local hosts).
-      - name: Run Playwright (16 games on phone, phone landscape, tablet, laptop, 4K × light / dark, axe)
-        run: npm run test:e2e:arcade
+      # The preview page loads the sign-in code, which needs this generated file to exist. The key is a placeholder.
+      - name: Write placeholder public settings
+        run: node scripts/write-vite-public-env.mjs
+        env:
+          VITE_FIREBASE_API_KEY: arcade-e2e
+      - name: Run Playwright (16 games × light / dark × cyan / amber, every language, axe)
+        run: npm run test:e2e:arcade -- --project=${{ matrix.device }}
         env:
           CI: 'true'
       - name: Upload arcade Playwright report
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report-arcade
+          name: playwright-report-arcade-${{ matrix.device }}
           path: |
             playwright-report-arcade
             test-results-arcade

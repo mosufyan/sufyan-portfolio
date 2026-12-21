@@ -143,7 +143,7 @@ Keep **only** Cloudflare-facing hostnames orange-clouded. Do not publish the raw
 | Max instances | **3–10** for personal traffic | Cap runaway scale |
 | CPU / memory | **1 vCPU / 512Mi–1Gi** | Enough for Express + OTP |
 | Concurrency | 40–80 | Match Node event loop |
-| Secrets | Mount via Secret Manager | Never bake keys into image |
+| Secrets | One Secret Manager entry, `portfolio-secrets`, passed in as `APP_SECRETS` | Never bake keys into image; Google bills per stored version |
 | Env | See table below | |
 
 ### Required / recommended env on Cloud Run
@@ -176,7 +176,7 @@ FIREBASE_SERVICE_ACCOUNT_JSON='{"type":"service_account",...}'
 # GROK_API_KEY=xai-...
 # GROK_API_BASE_URL=https://api.x.ai/v1
 # CHAT_LLM_TIMEOUT_MS=12000
-# Script: ./scripts/wire-chat-llm-secrets.sh
+# Change a live value: node scripts/site-settings.mjs set NAME
 
 # Observability (gold path)
 # SENTRY_DSN=https://<key>@oXXXX.ingest.sentry.io/<project>
@@ -236,8 +236,8 @@ flowchart LR
 | Deploy `firestore.rules` | Auto on `main` CI (WIF + `roles/firebaserules.admin` on deploy SA) |
 | Deploy `firestore.indexes.json` | Auto on `main` CI (WIF + `roles/datastore.indexAdmin`) |
 | Default deny | Already in rules |
-| Public list announcements | Only `status == 'published'` |
-| Portfolio CMS | Public get/list of non-deleted docs; admin writes; seed hides for soft-delete |
+| Public list announcements | `status == 'published'`, or `scheduled` with `0 < scheduledAtMs <= now`; the query must carry the same conditions |
+| Portfolio CMS | Public get of non-deleted docs; public list only with `deleted == false` in the query; admin writes; seed hides for soft-delete |
 | Admin audit | Includes `cms_mutated` for CMS upserts/deletes |
 | PII collections | Owner/admin read; prefer Admin SDK creates |
 
@@ -261,7 +261,7 @@ sequenceDiagram
 ### Admin SDK (recommended)
 
 1. Create a service account with Firestore access.
-2. Store JSON in Secret Manager → `FIREBASE_SERVICE_ACCOUNT_JSON`.
+2. Add the JSON to the combined secret as `FIREBASE_SERVICE_ACCOUNT_JSON` (`node scripts/site-settings.mjs set FIREBASE_SERVICE_ACCOUNT_JSON`).
 3. Confirm `/api/health` → `serverTelemetryWrites: true`.
 4. Owner replies then bind `toEmail` to the stored inquiry sender (prevents arbitrary outbound mail).
 
@@ -350,7 +350,7 @@ flowchart TD
   S8["8. App Check monitor then enforce"] --> S9
   S9["9. Optional - deny public PII creates"] --> S10
   S10["10. Optional - Upstash Vector RAG"] --> S11
-  S11["11. Optional - Grok LLM + wire-chat-llm-secrets"] --> S12
+  S11["11. Optional - Grok LLM key in the combined secret"] --> S12
   S12["12. GitHub Actions — separate checks + CD on main"]
   classDef visitor fill:#312e81,stroke:#818cf8,stroke-width:2px,color:#eef2ff
   classDef client fill:#134e4a,stroke:#2dd4bf,stroke-width:2px,color:#f0fdfa
@@ -398,7 +398,7 @@ npm run ci:csp-smoke        # needs dist/
 npm run ci:bundle-size
 ```
 
-CI/CD: open a PR to `main` — each gate is a **separate** GitHub check (SemVer, typecheck, tests, coverage, CSP, bundle size, rules, E2E + axe, SAST, Docker/Trivy). Merge to deploy Cloud Run automatically. Full table: [CI.md](./CI.md). When GitHub Actions minutes run out, `npm run ci:local` runs the same checks and `npm run ci:local -- --deploy-only` deploys (temporary fallback).
+CI/CD: open a PR to `main` — each gate is a **separate** GitHub check (SemVer, typecheck, tests, coverage, CSP, bundle size, rules, E2E + axe, SAST, Docker/Trivy). Merge to deploy Cloud Run automatically. Full table: [CI.md](./CI.md). `main` needs the owner's approval. If GitHub is unavailable, `npm run ci:local` runs the same checks and `npm run ci:local -- --deploy-only` deploys.
 
 ---
 
