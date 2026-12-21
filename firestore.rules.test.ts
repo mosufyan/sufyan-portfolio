@@ -8,10 +8,24 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { Timestamp, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import {
+  Timestamp,
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  type Firestore,
+} from 'firebase/firestore';
 import { readFileSync } from 'fs';
-import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ARCADE_GAME_IDS } from './src/arcade/catalog';
+import { dueScheduledAnnouncementsQuery } from './src/utils/announcementQueries';
 
 const PROJECT_ID = 'demo-sufyan-portfolio';
 const RULES = readFileSync(new URL('./firestore.rules', import.meta.url), 'utf8');
@@ -572,5 +586,125 @@ describe('firestore.rules', () => {
     });
     const db = testEnv.unauthenticatedContext().firestore();
     await assertFails(getDoc(doc(db, 'announcements', 'ann-draft-1')));
+  });
+
+  describe.each([
+    'portfolio_certifications',
+    'portfolio_awards',
+    'portfolio_recommendations',
+    'portfolio_disciplines',
+  ])('%s for visitors', (name) => {
+    beforeEach(async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        const put = (id: string, data: Record<string, unknown>) =>
+          setDoc(doc(ctx.firestore(), name, id), { ...data, updatedAt: Timestamp.now() });
+        await put('live', { deleted: false });
+        await put('removed', { deleted: true });
+        await put('legacy', {});
+      });
+    });
+
+    it("allows the site's query and returns only live items", async () => {
+      const visitor = testEnv.unauthenticatedContext().firestore();
+      const snapshot = await assertSucceeds(
+        getDocs(
+          query(collection(visitor, name), where('deleted', '==', false), orderBy('updatedAt', 'desc'))
+        )
+      );
+      expect(snapshot.docs.map((d) => d.id)).toEqual(['live']);
+    });
+
+    it('denies lists that could return removed items', async () => {
+      const all = collection(testEnv.unauthenticatedContext().firestore(), name);
+      await assertFails(getDocs(all));
+      await assertFails(getDocs(query(all, orderBy('updatedAt', 'desc'))));
+      await assertFails(getDocs(query(all, where('deleted', '==', true))));
+    });
+
+    it('allows single reads of live and legacy items, not removed ones', async () => {
+      const visitor = testEnv.unauthenticatedContext().firestore();
+      await assertSucceeds(getDoc(doc(visitor, name, 'live')));
+      await assertSucceeds(getDoc(doc(visitor, name, 'legacy')));
+      await assertFails(getDoc(doc(visitor, name, 'removed')));
+    });
+
+    it('still lets the owner list everything', async () => {
+      const owner = testEnv.authenticatedContext('owner-uid', {
+        email: 'sufyan.net@gmail.com',
+        email_verified: true,
+      });
+      const snapshot = await assertSucceeds(getDocs(collection(owner.firestore(), name)));
+      expect(snapshot.size).toBe(3);
+    });
+  });
+
+  describe('scheduled announcements for visitors', () => {
+    const HOUR = 3_600_000;
+
+    async function seedScheduled(now: number) {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        const put = (id: string, status: string, scheduledAtMs: number) =>
+          setDoc(doc(ctx.firestore(), 'announcements', id), {
+            date: 'DECEMBER 2026',
+            title: `Announcement ${id}`,
+            summary: 'Seeded for the scheduled announcement rules tests.',
+            badge: 'MILESTONE',
+            linkUrl: '',
+            status,
+            scheduledAtMs,
+            authorUid: 'owner-uid',
+            createdAt: Timestamp.now(),
+            updatedAt: Timestamp.now(),
+          });
+        await put('due', 'scheduled', now - HOUR);
+        await put('future', 'scheduled', now + HOUR);
+        await put('no-time', 'scheduled', 0);
+        await put('draft', 'draft', now - HOUR);
+      });
+    }
+
+    const visitorDb = () => testEnv.unauthenticatedContext().firestore() as unknown as Firestore;
+
+    it("allows the site's query and returns only the due post", async () => {
+      await seedScheduled(Date.now());
+      const snapshot = await assertSucceeds(getDocs(dueScheduledAnnouncementsQuery(visitorDb())));
+      expect(snapshot.docs.map((d) => d.id)).toEqual(['due']);
+    });
+
+    it("allows the site's query from a visitor whose clock runs slightly fast", async () => {
+      const now = Date.now();
+      await seedScheduled(now);
+      const snapshot = await assertSucceeds(
+        getDocs(dueScheduledAnnouncementsQuery(visitorDb(), now + 30_000))
+      );
+      expect(snapshot.docs.map((d) => d.id)).toEqual(['due']);
+    });
+
+    it('denies queries that could return posts not yet due, posts without a time, or drafts', async () => {
+      const now = Date.now();
+      await seedScheduled(now);
+      const all = collection(visitorDb(), 'announcements');
+      const scheduled = where('status', '==', 'scheduled');
+      await assertFails(getDocs(query(all, scheduled, where('scheduledAtMs', '>', 0))));
+      await assertFails(
+        getDocs(
+          query(all, scheduled, where('scheduledAtMs', '>', 0), where('scheduledAtMs', '<=', now + 2 * HOUR))
+        )
+      );
+      await assertFails(
+        getDocs(query(all, scheduled, where('scheduledAtMs', '<=', now - 1000), orderBy('scheduledAtMs', 'desc')))
+      );
+      await assertFails(getDocs(query(all, where('status', '==', 'draft'))));
+      await assertFails(getDocs(all));
+    });
+
+    it('allows a direct read of the due post only', async () => {
+      await seedScheduled(Date.now());
+      const db = visitorDb();
+      await assertSucceeds(getDoc(doc(db, 'announcements', 'due')));
+      for (const id of ['future', 'no-time', 'draft']) {
+        await assertFails(getDoc(doc(db, 'announcements', id)));
+      }
+    });
   });
 });

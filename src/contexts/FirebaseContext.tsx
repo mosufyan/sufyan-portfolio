@@ -41,6 +41,8 @@ import {
   establishOwnerServerSession,
   logoutOwnerServerSession,
 } from '../utils/ownerServerSession';
+import { compareAnnouncementsForVisitors } from '../utils/announcementOrder';
+import { dueScheduledAnnouncementsQuery } from '../utils/announcementQueries';
 import {
   generateAnnouncementId,
   isAnnouncementPubliclyVisible,
@@ -324,6 +326,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         linkUrl: typeof data.linkUrl === 'string' ? data.linkUrl : '',
         status,
         scheduledAtMs,
+        createdAtMs: (data.createdAt as Timestamp | null | undefined)?.toMillis?.() ?? 0,
         source: 'cloud',
       };
     };
@@ -395,7 +398,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         )
       );
     } else {
-      // Public: published query + due-scheduled query (rules allow both via isPubliclyVisibleAnnouncement).
+      // Public: published query + due-scheduled query (rules allow both via isPubliclyListableAnnouncement).
       const publishedById = new Map<string, AnnouncementRecord>();
       const scheduledById = new Map<string, AnnouncementRecord>();
 
@@ -408,12 +411,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
             merged.set(item.id, { ...item, status: 'published' });
           }
         }
-        const list = Array.from(merged.values()).sort((a, b) => {
-          const aMs = a.scheduledAtMs || 0;
-          const bMs = b.scheduledAtMs || 0;
-          return bMs - aMs;
-        });
-        setCloudAnnouncements(list);
+        setCloudAnnouncements(Array.from(merged.values()).sort(compareAnnouncementsForVisitors));
         setLoadingAnnouncements(false);
       };
 
@@ -422,12 +420,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         where('status', '==', 'published'),
         orderBy('createdAt', 'desc')
       );
-      const dueScheduledQ = query(
-        collection(db, path),
-        where('status', '==', 'scheduled'),
-        where('scheduledAtMs', '<=', Date.now()),
-        orderBy('scheduledAtMs', 'desc')
-      );
+      const dueScheduledQ = dueScheduledAnnouncementsQuery(db);
 
       unsubs.push(
         onSnapshot(

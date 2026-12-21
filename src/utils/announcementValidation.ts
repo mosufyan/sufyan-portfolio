@@ -40,6 +40,8 @@ export interface AnnouncementDraft {
 
 export interface AnnouncementRecord extends AnnouncementDraft {
   id: string;
+  /** Server created time; absent on starter items. */
+  createdAtMs?: number;
   source: 'starter' | 'cloud';
 }
 

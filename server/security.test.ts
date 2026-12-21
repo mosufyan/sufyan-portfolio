@@ -117,6 +117,18 @@ describe('CSP / headers', () => {
     expect(csp).toContain("'sha256-pCrfXYNocevuZblZ4epGE4LhCUUnOvgj+20PK/yK3Bs='");
   });
 
+  it('lets reCAPTCHA connect in both production policies, limited to its own path', () => {
+    for (const csp of [
+      buildContentSecurityPolicy(false),
+      buildContentSecurityPolicyReportOnly(false),
+    ]) {
+      const connectSrc = csp.split('; ').find((d) => d.startsWith('connect-src '))!.split(' ');
+      expect(connectSrc).toContain('https://www.google.com/recaptcha/');
+      expect(connectSrc).not.toContain('https://www.google.com');
+      expect(connectSrc).not.toContain('https://*.google.com');
+    }
+  });
+
   it('allows Grok live S2S WebSocket in production connect-src', () => {
     const csp = buildContentSecurityPolicy(false);
     // Browser opens wss://api.x.ai/v1/realtime with an ephemeral client secret.
