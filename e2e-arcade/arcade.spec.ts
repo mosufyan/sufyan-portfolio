@@ -158,6 +158,8 @@ test('featured game is listed first with a badge', async ({ page }) => {
 });
 
 test('the demo controls never cover the demo, for every game', async ({ page }, testInfo) => {
+  // All 16 demos in one test: at 4K a CI machine needs more than the usual minute.
+  test.setTimeout(240_000);
   for (const game of ARCADE_GAME_IDS) {
     await page.goto(`/arcade-preview.html?featured=${game}#arcade`);
     await page.reload();
