@@ -1,0 +1,17 @@
+// Values only you can provide. Everything else in the app works without them.
+APP_BUNDLE_ID = com.mohammedsufyan.portfolio
+DEVELOPMENT_TEAM =
+
+// Firebase (Console > Project settings). Needed for live site settings and the owner space.
+FIREBASE_PROJECT_ID =
+FIRESTORE_DATABASE_ID = (default)
+FIREBASE_API_KEY =
+// The iOS app's id in Firebase (1:…:ios:…). App Check needs it, with App Attest turned on for that app.
+FIREBASE_IOS_APP_ID =
+
+// Google Cloud > Credentials > OAuth client of type iOS. Needed for owner sign-in.
+GOOGLE_IOS_CLIENT_ID =
+GOOGLE_REVERSED_CLIENT_ID = sufyan-google-unset
+
+// Your own copy of this file's values can live here and is not committed.
+#include? "Local.xcconfig"

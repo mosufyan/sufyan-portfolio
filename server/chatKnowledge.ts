@@ -1002,7 +1002,9 @@ function answerFromPortfolio(questionRaw: string): ChatAnswer {
   const questionLower = question.toLowerCase();
   const tokens = tokenizeQuery(question);
   const intent = detectIntent(questionLower);
-  const ranked = KNOWLEDGE.map((chunk) => ({
+  // Game pages only answer questions about games: their titles hold everyday words such as "call" and "merge".
+  const aboutGames = /\b(arcade|games?|play(ing)?)\b/.test(questionLower);
+  const ranked = KNOWLEDGE.filter((chunk) => aboutGames || !chunk.id.startsWith('arcade-')).map((chunk) => ({
     chunk,
     score: scoreChunk(tokens, chunk, intent, questionLower),
   }))
