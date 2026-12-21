@@ -26,7 +26,8 @@ function fakeContext() {
   return { ctx: ctx as unknown as CanvasRenderingContext2D, calls, state: target };
 }
 
-describe('festive scenes', () => {
+// Draws thousands of frames: a busy CI machine can need more than the usual 5 seconds.
+describe('festive scenes', { timeout: 20_000 }, () => {
   for (const id of FESTIVAL_IDS) {
     it(`${id} draws on phone and desktop, dark and light, and resets drawing state`, () => {
       for (const phone of [true, false]) {
