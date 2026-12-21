@@ -1,0 +1,508 @@
+/*
+  Site-wide Light Paper theme — mirrors CV export light palette.
+  Scoped to .site-theme so ResumeModal keeps its independent dark/light CV toggle.
+*/
+
+html[data-theme='light'] {
+  background-color: #f8fafc;
+  color: #0f172a;
+  color-scheme: light;
+}
+
+html[data-theme='light'] body {
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+html[data-theme='light'] ::-webkit-scrollbar-track {
+  background: #e2e8f0;
+}
+
+html[data-theme='light'] ::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+}
+
+html[data-theme='light'] ::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+
+html[data-theme='light'] .bg-tech-grid {
+  background-image: radial-gradient(rgba(3, 105, 161, 0.1) 1px, transparent 1px);
+}
+
+html[data-theme='light'] .bg-dot-pattern {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
+}
+
+/* ---------- Surfaces (page / cards / chrome) ---------- */
+html[data-theme='light'] .site-theme .bg-\[\#06080d\],
+html[data-theme='light'] .site-theme .bg-\[\#07090e\],
+html[data-theme='light'] .site-theme .bg-\[\#05070b\],
+html[data-theme='light'] .site-theme .bg-\[\#080b13\],
+html[data-theme='light'] .site-theme .bg-\[\#070b14\],
+html[data-theme='light'] .site-theme .bg-\[\#0b101b\],
+html[data-theme='light'] .site-theme .bg-\[\#0a0e18\],
+html[data-theme='light'] .site-theme .bg-\[\#060911\] {
+  background-color: #f8fafc !important;
+}
+
+html[data-theme='light'] .site-theme .bg-\[\#07090e\]\/90,
+html[data-theme='light'] .site-theme .bg-\[\#07090e\]\/92,
+html[data-theme='light'] .site-theme .bg-\[\#07090e\]\/95,
+html[data-theme='light'] .site-theme .bg-\[\#07090e\]\/80 {
+  background-color: rgb(248 250 252 / 0.94) !important;
+}
+
+html[data-theme='light'] .site-theme .bg-\[\#0d121f\],
+html[data-theme='light'] .site-theme .bg-\[\#0a0e1a\],
+html[data-theme='light'] .site-theme .bg-\[\#0a0f1c\],
+html[data-theme='light'] .site-theme .bg-\[\#0b101d\],
+html[data-theme='light'] .site-theme .bg-\[\#0d1322\],
+html[data-theme='light'] .site-theme .bg-\[\#0e1526\],
+html[data-theme='light'] .site-theme .bg-\[\#0d1424\],
+html[data-theme='light'] .site-theme .bg-\[\#121722\],
+html[data-theme='light'] .site-theme .bg-\[\#161c28\] {
+  background-color: #ffffff !important;
+}
+
+html[data-theme='light'] .site-theme .bg-\[\#0d121f\]\/95,
+html[data-theme='light'] .site-theme .bg-\[\#0d121f\]\/90,
+html[data-theme='light'] .site-theme .bg-\[\#0d121f\]\/85,
+html[data-theme='light'] .site-theme .bg-\[\#0d121f\]\/80,
+html[data-theme='light'] .site-theme .bg-\[\#0d121f\]\/75,
+html[data-theme='light'] .site-theme .bg-\[\#0d121f\]\/70,
+html[data-theme='light'] .site-theme .bg-\[\#0d121f\]\/60,
+html[data-theme='light'] .site-theme .bg-\[\#0a0f1c\]\/90,
+html[data-theme='light'] .site-theme .bg-\[\#0a0f1c\]\/80,
+html[data-theme='light'] .site-theme .bg-\[\#0b1324\]\/95,
+html[data-theme='light'] .site-theme .bg-\[\#0d1322\]\/70,
+html[data-theme='light'] .site-theme .bg-\[\#070b14\]\/75,
+html[data-theme='light'] .site-theme .bg-\[\#090d16\]\/95,
+html[data-theme='light'] .site-theme .bg-\[\#090d16\]\/90,
+html[data-theme='light'] .site-theme .bg-\[\#090d16\]\/75 {
+  background-color: rgb(255 255 255 / 0.96) !important;
+}
+
+html[data-theme='light'] .site-theme .bg-emerald-950\/40 {
+  background-color: #ecfdf5 !important;
+}
+
+html[data-theme='light'] .site-theme .border-emerald-500\/30 {
+  border-color: #a7f3d0 !important;
+}
+
+html[data-theme='light'] .site-theme .bg-\[\#090d16\],
+html[data-theme='light'] .site-theme .bg-\[\#0c1120\],
+html[data-theme='light'] .site-theme .hover\:bg-\[\#0c1120\]:hover,
+html[data-theme='light'] .site-theme .hover\:bg-\[\#0e1526\]:hover {
+  background-color: #f1f5f9 !important;
+}
+
+html[data-theme='light'] .site-theme .placeholder-slate-600::placeholder,
+html[data-theme='light'] .site-theme .placeholder-slate-500::placeholder {
+  color: #94a3b8 !important;
+}
+
+html[data-theme='light'] .site-theme .bg-slate-900,
+html[data-theme='light'] .site-theme .bg-slate-900\/80,
+html[data-theme='light'] .site-theme .bg-slate-900\/70,
+html[data-theme='light'] .site-theme .bg-slate-900\/60,
+html[data-theme='light'] .site-theme .bg-slate-900\/45,
+html[data-theme='light'] .site-theme .bg-slate-950\/80,
+html[data-theme='light'] .site-theme .bg-slate-950\/70 {
+  background-color: #ffffff !important;
+}
+
+html[data-theme='light'] .site-theme .bg-slate-800,
+html[data-theme='light'] .site-theme .bg-slate-800\/80,
+html[data-theme='light'] .site-theme .hover\:bg-slate-800:hover,
+html[data-theme='light'] .site-theme .hover\:bg-slate-800\/80:hover,
+html[data-theme='light'] .site-theme .hover\:bg-slate-800\/60:hover {
+  background-color: #f1f5f9 !important;
+}
+
+html[data-theme='light'] .site-theme .bg-cyan-950\/90,
+html[data-theme='light'] .site-theme .bg-cyan-950\/80,
+html[data-theme='light'] .site-theme .bg-cyan-950\/60,
+html[data-theme='light'] .site-theme .bg-cyan-950\/50,
+html[data-theme='light'] .site-theme .bg-cyan-950\/40,
+html[data-theme='light'] .site-theme .bg-cyan-950\/35,
+html[data-theme='light'] .site-theme .bg-cyan-950\/30,
+html[data-theme='light'] .site-theme .bg-cyan-900\/70,
+html[data-theme='light'] .site-theme .bg-cyan-900\/60,
+html[data-theme='light'] .site-theme .bg-cyan-900\/50,
+html[data-theme='light'] .site-theme .bg-blue-950\/50,
+html[data-theme='light'] .site-theme .hover\:bg-cyan-950\/80:hover,
+html[data-theme='light'] .site-theme .hover\:bg-cyan-900\/60:hover,
+html[data-theme='light'] .site-theme .hover\:bg-cyan-900\/50:hover {
+  background-color: rgb(240 249 255 / 0.95) !important;
+}
+
+html[data-theme='light'] .site-theme .bg-cyan-500\/20,
+html[data-theme='light'] .site-theme .bg-cyan-500\/15,
+html[data-theme='light'] .site-theme .hover\:bg-cyan-500\/25:hover,
+html[data-theme='light'] .site-theme .hover\:bg-cyan-500\/20:hover {
+  background-color: rgb(224 242 254 / 0.9) !important;
+}
+
+html[data-theme='light'] .site-theme .bg-emerald-950,
+html[data-theme='light'] .site-theme .bg-emerald-950\/50 {
+  background-color: #ecfdf5 !important;
+}
+
+html[data-theme='light'] .site-theme .bg-amber-950\/95,
+html[data-theme='light'] .site-theme .bg-amber-400\/10 {
+  background-color: #fffbeb !important;
+}
+
+html[data-theme='light'] .site-theme .bg-black\/85,
+html[data-theme='light'] .site-theme .bg-black\/80,
+html[data-theme='light'] .site-theme .bg-black\/70,
+html[data-theme='light'] .site-theme .bg-black\/60 {
+  background-color: rgb(15 23 42 / 0.45) !important;
+}
+
+/* ---------- Borders ---------- */
+html[data-theme='light'] .site-theme .border-slate-800,
+html[data-theme='light'] .site-theme .border-slate-800\/90,
+html[data-theme='light'] .site-theme .border-slate-800\/80,
+html[data-theme='light'] .site-theme .border-slate-700,
+html[data-theme='light'] .site-theme .border-slate-700\/90,
+html[data-theme='light'] .site-theme .border-slate-700\/80,
+html[data-theme='light'] .site-theme .hover\:border-slate-700:hover,
+html[data-theme='light'] .site-theme .hover\:border-slate-700\/90:hover,
+html[data-theme='light'] .site-theme .hover\:border-slate-700\/80:hover,
+html[data-theme='light'] .site-theme .hover\:border-slate-600:hover {
+  border-color: #e2e8f0 !important;
+}
+
+html[data-theme='light'] .site-theme .border-cyan-400,
+html[data-theme='light'] .site-theme .border-cyan-500\/60,
+html[data-theme='light'] .site-theme .border-cyan-500\/40,
+html[data-theme='light'] .site-theme .border-cyan-500\/35,
+html[data-theme='light'] .site-theme .border-cyan-500\/30,
+html[data-theme='light'] .site-theme .hover\:border-cyan-500\/50:hover,
+html[data-theme='light'] .site-theme .hover\:border-cyan-500\/40:hover,
+html[data-theme='light'] .site-theme .hover\:border-cyan-500\/35:hover,
+html[data-theme='light'] .site-theme .group-hover\:border-cyan-500\/30:hover,
+html[data-theme='light'] .site-theme .group:hover .group-hover\:border-cyan-500\/30 {
+  border-color: #7dd3fc !important;
+}
+
+html[data-theme='light'] .site-theme .border-emerald-500\/40 {
+  border-color: #a7f3d0 !important;
+}
+
+html[data-theme='light'] .site-theme .border-amber-400\/20 {
+  border-color: #fde68a !important;
+}
+
+/* ---------- Text ---------- */
+html[data-theme='light'] .site-theme .text-white,
+html[data-theme='light'] .site-theme .hover\:text-white:hover,
+html[data-theme='light'] .site-theme .group-hover\:text-white:hover,
+html[data-theme='light'] .site-theme .group:hover .group-hover\:text-white {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .site-theme .text-slate-100,
+html[data-theme='light'] .site-theme .text-slate-200 {
+  color: #1e293b !important;
+}
+
+html[data-theme='light'] .site-theme .text-slate-300,
+html[data-theme='light'] .site-theme .hover\:text-slate-200:hover {
+  color: #334155 !important;
+}
+
+html[data-theme='light'] .site-theme .text-slate-400 {
+  color: #475569 !important;
+}
+
+html[data-theme='light'] .site-theme .text-slate-500 {
+  color: #56657b !important; /* slate-500 is just under 4.5:1 on tinted surfaces */
+}
+
+/* slate-500 is only 4.2:1 on the dark page. */
+html:not([data-theme='light']) .site-theme .text-slate-500 {
+  color: #8291a7;
+}
+
+/* White text on sky-600 is only 4:1. Amber has its own fill in accentThemes.css. */
+html[data-theme='light']:not([data-accent='amber']) :is(.site-theme, .site-overlay) .bg-sky-600.text-white {
+  background-color: #0369a1;
+}
+
+html[data-theme='light'] .site-theme .text-cyan-400,
+html[data-theme='light'] .site-theme .text-cyan-400\/90,
+html[data-theme='light'] .site-theme .text-cyan-400\/80,
+html[data-theme='light'] .site-theme .text-cyan-300,
+html[data-theme='light'] .site-theme .text-cyan-300\/90,
+html[data-theme='light'] .site-theme .text-cyan-200,
+html[data-theme='light'] .site-theme .text-\[\#38bdf8\],
+html[data-theme='light'] .site-theme .hover\:text-cyan-400:hover,
+html[data-theme='light'] .site-theme .hover\:text-cyan-300:hover,
+html[data-theme='light'] .site-theme .hover\:text-cyan-200:hover,
+html[data-theme='light'] .site-theme .group-hover\:text-cyan-300:hover,
+html[data-theme='light'] .site-theme .group:hover .group-hover\:text-cyan-300 {
+  color: #0369a1 !important;
+}
+
+/* Selected skill chips stay high-contrast on solid cyan fills */
+html[data-theme='light'] .site-theme .bg-cyan-500.text-slate-950,
+html[data-theme='light'] .site-theme button.bg-cyan-500.text-slate-950,
+html[data-theme='light'] .site-theme .skill-chip-active,
+html[data-theme='light'] .site-theme .skill-chip-active.text-slate-950 {
+  color: #020617 !important;
+  background-color: #0ea5e9 !important;
+  border-color: #0284c7 !important;
+}
+
+/* Skill filter banner: pale surface + dark readable text in light mode */
+html[data-theme='light'] .site-theme .skill-filter-banner {
+  background-color: #f0f9ff !important;
+  border-color: #7dd3fc !important;
+  color: #0c4a6e !important;
+  box-shadow: 0 8px 24px rgb(14 165 233 / 0.12) !important;
+  backdrop-filter: none !important;
+}
+
+html[data-theme='light'] .site-theme .skill-filter-banner,
+html[data-theme='light'] .site-theme .skill-filter-banner .text-cyan-300,
+html[data-theme='light'] .site-theme .skill-filter-banner .text-cyan-200,
+html[data-theme='light'] .site-theme .skill-filter-banner a,
+html[data-theme='light'] .site-theme .skill-filter-banner strong {
+  color: #0c4a6e !important;
+}
+
+html[data-theme='light'] .site-theme .skill-filter-banner .text-slate-500 {
+  color: #64748b !important;
+}
+
+html[data-theme='light'] .site-theme .skill-filter-banner a:hover {
+  color: #0369a1 !important;
+}
+
+html[data-theme='light'] .site-theme .skill-filter-banner button.bg-cyan-500\/15,
+html[data-theme='light'] .site-theme .skill-filter-banner .bg-cyan-500\/15 {
+  background-color: #e0f2fe !important;
+  color: #0c4a6e !important;
+}
+
+html[data-theme='light'] .site-theme .skill-filter-banner button.bg-cyan-500 {
+  background-color: #0ea5e9 !important;
+  color: #020617 !important;
+}
+
+/* Featured story cards: light surface + dark readable text (avoid dark-panel + remapped text) */
+html[data-theme='light'] .site-theme .featured-story-card {
+  background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 55%, #f8fafc 100%) !important;
+  border-color: #7dd3fc !important;
+  box-shadow: 0 10px 28px rgb(14 165 233 / 0.1) !important;
+}
+
+html[data-theme='light'] .site-theme .featured-story-card .featured-story-eyebrow,
+html[data-theme='light'] .site-theme .featured-story-card .text-cyan-400 {
+  color: #0369a1 !important;
+}
+
+html[data-theme='light'] .site-theme .featured-story-card .featured-story-title,
+html[data-theme='light'] .site-theme .featured-story-card .text-white {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .site-theme .featured-story-card .featured-story-body,
+html[data-theme='light'] .site-theme .featured-story-card .text-slate-300 {
+  color: #334155 !important;
+}
+
+html[data-theme='light'] .site-theme .text-emerald-300,
+html[data-theme='light'] .site-theme .text-emerald-400 {
+  color: #047857 !important;
+}
+
+html[data-theme='light'] .site-theme .text-amber-400,
+html[data-theme='light'] .site-theme .text-amber-300 {
+  color: #b45309 !important;
+}
+
+/* Brand marks and solid sky buttons keep white glyphs on colored fills */
+html[data-theme='light'] .site-theme .brand-on-color,
+html[data-theme='light'] .site-theme .brand-on-color.text-white,
+html[data-theme='light'] .site-theme .brand-on-color .text-white,
+html[data-theme='light'] .site-theme .bg-sky-600.text-white,
+html[data-theme='light'] .site-theme .bg-sky-600.text-white:hover,
+html[data-theme='light'] .site-theme .brand-on-color svg {
+  color: #ffffff !important;
+  stroke: currentColor;
+}
+
+/* Portrait welcome stage stays high-contrast in light mode */
+html[data-theme='light'] .site-theme .portrait-welcome,
+html[data-theme='light'] .site-theme .portrait-welcome .text-white {
+  color: #ffffff !important;
+}
+
+html[data-theme='light'] .site-theme .portrait-welcome button {
+  color: #e0f2fe !important;
+  background-color: rgba(2, 6, 23, 0.75) !important;
+  border-color: rgba(34, 211, 238, 0.45) !important;
+}
+
+/* Keep scan-line / constellation cyan visible on light pages */
+html[data-theme='light'] .site-theme .via-cyan-400 {
+  --tw-gradient-to: transparent;
+  --tw-gradient-stops: var(--tw-gradient-from), #0891b2, var(--tw-gradient-to, transparent);
+}
+
+/* Timeline node core stays cyan in light mode */
+html[data-theme='light'] .site-theme .bg-cyan-400 {
+  background-color: #0891b2 !important;
+}
+
+/* Keep high-contrast CTA labels on cyan buttons */
+html[data-theme='light'] .site-theme .bg-cyan-500,
+html[data-theme='light'] .site-theme .bg-\[\#38bdf8\],
+html[data-theme='light'] .site-theme .hover\:bg-cyan-400:hover,
+html[data-theme='light'] .site-theme .hover\:bg-sky-300:hover {
+  color: #020617;
+}
+
+html[data-theme='light'] .site-theme .bg-cyan-500 .text-slate-950,
+html[data-theme='light'] .site-theme .bg-\[\#38bdf8\] .text-slate-950,
+html[data-theme='light'] .site-theme a.bg-cyan-500,
+html[data-theme='light'] .site-theme button.bg-cyan-500,
+html[data-theme='light'] .site-theme a.bg-\[\#38bdf8\],
+html[data-theme='light'] .site-theme button.bg-\[\#38bdf8\] {
+  color: #020617 !important;
+}
+
+/* ---------- Shadows / glow softening ---------- */
+html[data-theme='light'] .site-theme .shadow-cyan-950\/50,
+html[data-theme='light'] .site-theme .shadow-cyan-950\/40,
+html[data-theme='light'] .site-theme .shadow-cyan-950\/25,
+html[data-theme='light'] .site-theme .hover\:shadow-cyan-950\/25:hover,
+html[data-theme='light'] .site-theme .shadow-cyan-500\/20,
+html[data-theme='light'] .site-theme .shadow-cyan-500\/10,
+html[data-theme='light'] .site-theme .group-hover\:shadow-cyan-500\/25:hover {
+  --tw-shadow-color: rgb(3 105 161 / 0.12);
+}
+
+html[data-theme='light'] .site-theme .shadow-\[0_0_8px_rgba\(34\,211\,238\,0\.5\)\],
+html[data-theme='light'] .site-theme .shadow-\[0_0_12px_rgba\(34\,211\,238\,0\.2\)\] {
+  --tw-shadow-color: rgb(3 105 161 / 0.25);
+  box-shadow: 0 0 10px rgb(3 105 161 / 0.2) !important;
+}
+
+/* Gradient clipped headings → solid sky ink in light mode */
+html[data-theme='light'] .site-theme [class*='bg-clip-text'] {
+  -webkit-text-fill-color: #0369a1;
+  color: #0369a1;
+}
+
+/* Selection — must cover descendants (*::selection); parent-only ::selection is not enough */
+html[data-theme='light'] .site-theme::selection,
+html[data-theme='light'] .site-theme *::selection {
+  background-color: rgb(14 165 233 / 0.35);
+  color: #0c4a6e;
+}
+
+/* ---------- Navbar stays dark (brand chrome) ---------- */
+html[data-theme='light'] .site-theme .navbar-chrome {
+  background-color: rgb(7 9 14 / 0.94) !important;
+  border-color: rgb(30 41 59 / 0.85) !important;
+  color: #e2e8f0 !important;
+}
+
+html[data-theme='light'] .site-theme .navbar-chrome .bg-\[\#07090e\]\/90,
+html[data-theme='light'] .site-theme .navbar-chrome .bg-\[\#07090e\]\/95,
+html[data-theme='light'] .site-theme .navbar-chrome .bg-\[\#080b13\],
+html[data-theme='light'] .site-theme .navbar-chrome.bg-\[\#080b13\],
+html[data-theme='light'] .site-theme .navbar-chrome .bg-\[\#080b13\]\/95,
+html[data-theme='light'] .site-theme .navbar-chrome.bg-\[\#080b13\]\/95,
+html[data-theme='light'] .site-theme .navbar-chrome .bg-\[\#0b101b\],
+html[data-theme='light'] .site-theme .navbar-chrome.bg-\[\#0b101b\] {
+  background-color: #080b13 !important;
+}
+
+html[data-theme='light'] .site-theme .navbar-chrome .text-white,
+html[data-theme='light'] .site-theme .navbar-chrome .hover\:text-white:hover {
+  color: #ffffff !important;
+}
+
+html[data-theme='light'] .site-theme .navbar-chrome .text-slate-100,
+html[data-theme='light'] .site-theme .navbar-chrome .text-slate-200,
+html[data-theme='light'] .site-theme .navbar-chrome .text-slate-300 {
+  color: #cbd5e1 !important;
+}
+
+html[data-theme='light'] .site-theme .navbar-chrome .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+html[data-theme='light'] .site-theme .navbar-chrome .text-cyan-400,
+html[data-theme='light'] .site-theme .navbar-chrome .text-cyan-300,
+html[data-theme='light'] .site-theme .navbar-chrome .hover\:text-cyan-300:hover,
+html[data-theme='light'] .site-theme .navbar-chrome .hover\:text-cyan-400:hover {
+  color: #22d3ee !important;
+}
+
+html[data-theme='light'] .site-theme .navbar-chrome .text-emerald-300,
+html[data-theme='light'] .site-theme .navbar-chrome .text-emerald-400 {
+  color: #6ee7b7 !important;
+}
+
+html[data-theme='light'] .site-theme .navbar-chrome .border-emerald-500\/40,
+html[data-theme='light'] .site-theme .navbar-chrome .bg-emerald-500\/15 {
+  border-color: rgb(16 185 129 / 0.4) !important;
+  background-color: rgb(16 185 129 / 0.15) !important;
+}
+
+html[data-theme='light'] .site-theme .navbar-chrome .bg-emerald-400 {
+  background-color: #34d399 !important;
+}
+
+html[data-theme='light'] .site-theme .navbar-chrome .border-slate-800,
+html[data-theme='light'] .site-theme .navbar-chrome .border-slate-800\/80,
+html[data-theme='light'] .site-theme .navbar-chrome .border-slate-700,
+html[data-theme='light'] .site-theme .navbar-chrome .border-slate-700\/90 {
+  border-color: #1e293b !important;
+}
+
+html[data-theme='light'] .site-theme .navbar-chrome .bg-slate-900\/70,
+html[data-theme='light'] .site-theme .navbar-chrome .bg-slate-900\/60,
+html[data-theme='light'] .site-theme .navbar-chrome .hover\:bg-slate-800:hover {
+  background-color: rgb(15 23 42 / 0.75) !important;
+}
+
+html[data-theme='light'] .site-theme .navbar-chrome .bg-cyan-950\/40,
+html[data-theme='light'] .site-theme .navbar-chrome .bg-cyan-950\/30 {
+  background-color: rgb(8 51 68 / 0.45) !important;
+}
+
+html[data-theme='light'] .site-theme .navbar-chrome .border-cyan-500\/40,
+html[data-theme='light'] .site-theme .navbar-chrome .border-cyan-500\/30 {
+  border-color: rgb(6 182 212 / 0.4) !important;
+}
+
+/* Theme toggle can stay amber when light mode is active */
+html[data-theme='light'] .site-theme .navbar-chrome .border-amber-400\/70 {
+  border-color: rgb(251 191 36 / 0.7) !important;
+}
+
+html[data-theme='light'] .site-theme .navbar-chrome .bg-amber-50 {
+  background-color: #fffbeb !important;
+}
+
+html[data-theme='light'] .site-theme .navbar-chrome .text-amber-800,
+html[data-theme='light'] .site-theme .navbar-chrome .text-amber-700,
+html[data-theme='light'] .site-theme .navbar-chrome .text-amber-600 {
+  color: #b45309 !important;
+}
+
+/* Light + cyan: selected pills (reading mode, Grid / Citations views) — sky-700 keeps
+   white labels at 5.9:1; sky-600 was 4.0:1 (below WCAG AA). Amber has its own rule. */
+html[data-theme='light']:not([data-accent='amber']) .site-theme .bg-sky-600.text-white,
+html[data-theme='light']:not([data-accent='amber']) .site-theme .bg-sky-600.text-white:hover {
+  background-color: #0369a1 !important;
+}

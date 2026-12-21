@@ -1,0 +1,76 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { SITE_LOCALE_IDS } from '../src/i18n/locales';
+import { CODE_PURPOSES, EMAIL_COPY } from './emailCopy';
+import { codeEmail, EMAIL_LOGO_CID, EMAIL_LOGO_FILE, ownerEmail, receiptEmail, replyEmail } from './emailTemplates';
+import { getEmailPalette } from './emailTheme';
+
+const at = new Date('2026-12-20T11:42:00Z');
+const style = { theme: 'dark', accent: 'cyan', locale: 'en-US' } as const;
+
+function contrast(a: string, b: string): number {
+  const lum = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+describe('email templates', () => {
+  it('has every phrase in every site language', () => {
+    for (const locale of SITE_LOCALE_IDS) {
+      const copy = EMAIL_COPY[locale];
+      for (const value of [...Object.values(copy).filter((v) => typeof v === 'string'), ...Object.values(copy.purposes), ...copy.nextSteps]) expect(value).toBeTruthy();
+      expect(Object.keys(copy.purposes).sort()).toEqual([...CODE_PURPOSES].sort());
+      expect(copy.validFor).toContain('{n}');
+      if (!locale.startsWith('en')) expect(copy.codeTitle).not.toBe(EMAIL_COPY['en-US'].codeTitle);
+    }
+  });
+
+  it('follows the visitor’s language, direction, mode and accent', () => {
+    const mail = codeEmail({ theme: 'light', accent: 'amber', locale: 'ur-IN' }, { code: '482913', purpose: 'cv', minutes: 10, at });
+    expect(mail.html).toContain('<html lang="ur-IN" dir="rtl">');
+    expect(mail.html).toContain(EMAIL_COPY['ur-IN'].purposes.cv);
+    expect(mail.html).toContain(getEmailPalette('light', 'amber').accent);
+    expect(mail.html).toContain('content="light"');
+    expect(mail.subject).toContain('482913');
+    expect(mail.text).toContain('482913');
+  });
+
+  it('uses the same logo files as the site header, attached to the email', () => {
+    expect(codeEmail(style, { code: '1', purpose: 'cv', minutes: 10, at }).html).toContain(`src="cid:${EMAIL_LOGO_CID}"`);
+    const mark = fs.readFileSync(path.join(__dirname, '../src/components/BrandMark.tsx'), 'utf8') + fs.readFileSync(path.join(__dirname, '../src/brand/brandMark.ts'), 'utf8');
+    for (const file of Object.values(EMAIL_LOGO_FILE)) {
+      expect(mark).toContain(`'/${file}'`);
+      expect(fs.existsSync(path.join(__dirname, '../public', file))).toBe(true);
+    }
+  });
+
+  it('never lets visitor text become markup or extra headers', () => {
+    const evil = '<img src=x onerror=alert(1)>"\'';
+    const mails = [
+      receiptEmail(style, { name: evil, reference: evil, subject: evil, message: evil, at }),
+      replyEmail(style, { name: evil, subject: 'Re: hi\r\nBcc: a@example.com', body: evil, original: evil }),
+      ownerEmail(style, { subject: 'New\r\nBcc: a@example.com', title: evil, intro: evil, rows: [[evil, evil]], message: evil, items: [{ title: evil, detail: evil }] }),
+    ];
+    for (const mail of mails) {
+      expect(mail.html).not.toContain('<img src=x');
+      expect(mail.subject).not.toMatch(/[\r\n]/);
+    }
+  });
+
+  it('keeps text readable in every mode and accent', () => {
+    for (const theme of ['dark', 'light'] as const) {
+      for (const accent of ['cyan', 'amber'] as const) {
+        const p = getEmailPalette(theme, accent);
+        for (const bg of [p.cardBg, p.headerBg, p.footerBg, p.panelBg]) {
+          for (const fg of [p.text, p.textMuted, p.textStrong, p.accent]) expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+        }
+        expect(contrast(p.ctaText, p.ctaBg)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(p.accent, p.accentSoftBg)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+});

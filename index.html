@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth dark" data-theme="dark" data-accent="cyan">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=1.2.3" data-brand-favicon="png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg?v=1.2.3" data-brand-favicon="svg" />
+    <link rel="icon" href="/favicon.ico?v=1.2.3" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1.2.3" />
+    <script>
+      (function () {
+        try {
+          var root = document.documentElement;
+          var t = localStorage.getItem('portfolio-site-theme');
+          if (t === 'light' || t === 'dark') {
+            root.setAttribute('data-theme', t);
+            root.classList.toggle('dark', t === 'dark');
+            root.classList.toggle('light', t === 'light');
+          }
+          var a = localStorage.getItem('portfolio-site-accent');
+          if (a === 'cyan' || a === 'amber') {
+            root.setAttribute('data-accent', a);
+          } else {
+            root.setAttribute('data-accent', 'cyan');
+            a = 'cyan';
+          }
+          var v = '?v=1.2.3';
+          var png = document.querySelector('link[data-brand-favicon="png"]');
+          if (png) {
+            png.setAttribute(
+              'href',
+              (a === 'amber' ? '/favicon-32-amber.png' : '/favicon-32.png') + v
+            );
+          }
+          var fav = document.querySelector('link[data-brand-favicon="svg"]');
+          if (fav) {
+            fav.setAttribute(
+              'href',
+              (a === 'amber' ? '/icon-amber.svg' : '/icon.svg') + v
+            );
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <title>Mohammed Sufyan — Security &amp; Cloud Architect</title>
+    <meta name="description" content="Software Engineer at Cisco STO CTO Ops with __EXPERIENCE_YEARS__ years architecting security data platforms, multi-cloud infrastructure, Zero Trust systems, and applied AI." />
+    <link rel="canonical" href="https://www.mohammedsufyan.com/" />
+    <meta name="robots" content="noai, noimageai, noarchive" />
+    <meta name="theme-color" content="#06080d" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="M. Sufyan" />
+    <meta property="og:site_name" content="Mohammed Sufyan Portfolio" />
+    <meta property="og:url" content="https://www.mohammedsufyan.com/" />
+    <meta property="og:title" content="Mohammed Sufyan — Security &amp; Cloud Architect" />
+    <meta property="og:description" content="Software Engineer at Cisco STO CTO Ops with __EXPERIENCE_YEARS__ years architecting security data platforms, multi-cloud infrastructure, Zero Trust systems, and applied AI." />
+    <meta property="og:type" content="profile" />
+    <meta property="og:image" content="https://www.mohammedsufyan.com/og-social-banner.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Mohammed Sufyan — Security & Cloud Architecture Portfolio" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Mohammed Sufyan — Security &amp; Cloud Architect" />
+    <meta name="twitter:description" content="Software Engineer at Cisco STO CTO Ops · __EXPERIENCE_YEARS__ yrs · Multi-Cloud, Zero Trust &amp; Security Data Platforms across Cisco, HCLTech, and TCS." />
+    <meta name="twitter:image" content="https://www.mohammedsufyan.com/og-social-banner.jpg" />
+    <meta name="twitter:image:alt" content="Mohammed Sufyan — Security & Cloud Architecture Portfolio" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "ProfilePage",
+        "url": "https://www.mohammedsufyan.com/",
+        "mainEntity": {
+          "@type": "Person",
+          "name": "Mohammed Sufyan",
+          "url": "https://www.mohammedsufyan.com/",
+          "image": "https://www.mohammedsufyan.com/og-social-banner.jpg",
+          "jobTitle": "Software Engineer — STO CTO Operations",
+          "knowsAbout": [
+            "Security Data Platforms",
+            "Multi-Cloud Architecture",
+            "Zero Trust Architecture",
+            "Databricks",
+            "Kubernetes",
+            "Applied AI"
+          ],
+          "worksFor": {
+            "@type": "Organization",
+            "name": "Cisco Systems Inc."
+          },
+          "sameAs": [
+            "https://www.linkedin.com/in/mohammed-sufyan"
+          ]
+        }
+      }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  </head>
+  <body class="antialiased min-h-screen">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

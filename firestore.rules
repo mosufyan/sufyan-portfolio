@@ -1,0 +1,905 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // App Check attestation (pair with Firebase Console enforcement for Firestore).
+    // Admin SDK / trusted server writes bypass rules entirely.
+    function hasAppCheck() {
+      return request.app != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Zero-DB-read owner identity check for list rules (Denial-of-Wallet & Pillar 8 compliant)
+    function isVerifiedOwnerEmail() {
+      return isVerifiedUser() && request.auth.token.email == 'sufyan.net@gmail.com';
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'sufyan.net@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Web/mobile SDKs write whole numbers as floats; `is int` alone rejects them.
+    function isWholeNumber(value) {
+      return (value is int || value is float) && value == int(value);
+    }
+
+    // Public portfolio announcements only (drafts stay admin-private).
+    function isPubliclyVisibleAnnouncement() {
+      return !('status' in resource.data)
+        || resource.data.status == 'published'
+        || (
+          resource.data.status == 'scheduled'
+          && resource.data.scheduledAtMs is int
+          && resource.data.scheduledAtMs > 0
+          && resource.data.scheduledAtMs <= request.time.toMillis()
+        );
+    }
+
+    // Strict schema for announcements. Create requires authorUid == caller;
+    // updates only require a stable non-empty authorUid (must match existing()).
+    function isValidAnnouncementShape(data, requireAuthorIsCaller) {
+      return data.keys().hasAll([
+          'date', 'title', 'summary', 'badge', 'linkUrl', 'status', 'scheduledAtMs',
+          'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'date', 'title', 'summary', 'badge', 'linkUrl', 'status', 'scheduledAtMs',
+          'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.date is string
+        && data.date.size() >= 3
+        && data.date.size() <= 40
+        && data.title is string
+        && data.title.size() >= 3
+        && data.title.size() <= 180
+        && data.summary is string
+        && data.summary.size() >= 10
+        && data.summary.size() <= 600
+        && data.badge is string
+        && data.badge.size() >= 5
+        && data.badge.size() <= 16
+        && data.badge in ['VERIFIED', 'MILESTONE', 'CERTIFICATION', 'AWARD', 'PUBLICATION']
+        && data.linkUrl is string
+        && data.linkUrl.size() <= 300
+        && (data.linkUrl == '' || data.linkUrl.matches('^https://[^\\s]+$'))
+        && data.status is string
+        && data.status in ['draft', 'scheduled', 'published']
+        && isWholeNumber(data.scheduledAtMs)
+        && data.scheduledAtMs >= 0
+        && data.authorUid is string
+        && data.authorUid.size() >= 1
+        && data.authorUid.size() <= 128
+        && (!requireAuthorIsCaller || data.authorUid == request.auth.uid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Strict schema validation blueprint for CvDownloadLog (immutable create)
+    function isValidCvDownloadLog(data, pathId) {
+      return data.keys().hasAll([
+          'downloadId', 'sessionId', 'visitorName', 'visitorEmail', 'visitorPhone',
+          'reason', 'action', 'formatLabel', 'theme', 'verificationStatus',
+          'ipAddress', 'country', 'region', 'city', 'isp', 'asn',
+          'timezone', 'clientTimezone', 'isVpnSuspected', 'isProxy',
+          'isHosting', 'timezoneMismatch', 'riskLevel', 'riskReasons',
+          'referrer', 'userAgent', 'isSubsequent', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'downloadId', 'sessionId', 'visitorName', 'visitorEmail', 'visitorPhone',
+          'reason', 'action', 'formatLabel', 'theme', 'verificationStatus',
+          'ipAddress', 'country', 'region', 'city', 'isp', 'asn',
+          'timezone', 'clientTimezone', 'isVpnSuspected', 'isProxy',
+          'isHosting', 'timezoneMismatch', 'riskLevel', 'riskReasons',
+          'referrer', 'userAgent', 'isSubsequent', 'createdAt'
+        ])
+        && data.downloadId is string
+        && data.downloadId == pathId
+        && data.downloadId.size() >= 4
+        && data.downloadId.size() <= 64
+        && data.downloadId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.sessionId is string
+        && data.sessionId.size() >= 4
+        && data.sessionId.size() <= 64
+        && data.sessionId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.visitorName is string && data.visitorName.size() <= 120
+        && data.visitorEmail is string && data.visitorEmail.size() <= 254
+        && data.visitorPhone is string && data.visitorPhone.size() <= 40
+        && (data.visitorEmail.size() > 0 || data.visitorPhone.size() > 0)
+        && data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 500
+        && data.action is string && data.action.size() >= 3 && data.action.size() <= 16
+        && data.action in ['pdf', 'print', 'ats', 'install', 'architecture', 'casestudies', 'rolefit', 'booking']
+        && data.formatLabel is string && data.formatLabel.size() >= 2 && data.formatLabel.size() <= 80
+        && data.theme is string && data.theme.size() >= 4 && data.theme.size() <= 8
+        && data.theme in ['dark', 'light']
+        && data.verificationStatus is string && data.verificationStatus.size() >= 4 && data.verificationStatus.size() <= 24
+        && data.verificationStatus in ['otp_verified', 'mx_verified', 'phone_only', 'repeat_session']
+        && data.ipAddress is string && data.ipAddress.size() <= 64
+        && data.country is string && data.country.size() <= 80
+        && data.region is string && data.region.size() <= 80
+        && data.city is string && data.city.size() <= 80
+        && data.isp is string && data.isp.size() <= 120
+        && data.asn is string && data.asn.size() <= 64
+        && data.timezone is string && data.timezone.size() <= 64
+        && data.clientTimezone is string && data.clientTimezone.size() <= 64
+        && data.isVpnSuspected is bool
+        && data.isProxy is bool
+        && data.isHosting is bool
+        && data.timezoneMismatch is bool
+        && data.riskLevel is string && data.riskLevel.size() >= 3 && data.riskLevel.size() <= 10
+        && data.riskLevel in ['low', 'medium', 'high']
+        && data.riskReasons is string && data.riskReasons.size() <= 240
+        && data.referrer is string && data.referrer.size() <= 200
+        && data.userAgent is string && data.userAgent.size() <= 220
+        && data.isSubsequent is bool
+        && data.createdAt is timestamp;
+    }
+
+    // Strict schema validation blueprint for ContactMessageLog (immutable core create + owner-only triage update)
+    function isValidContactMessageLog(data, pathId) {
+      return data.keys().hasAll([
+          'messageId', 'senderName', 'senderEmail', 'senderPhone',
+          'subject', 'message', 'theme',
+          'ipAddress', 'country', 'region', 'city', 'isp', 'asn',
+          'timezone', 'clientTimezone', 'isVpnSuspected',
+          'riskLevel', 'riskReasons', 'referrer', 'userAgent', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'messageId', 'senderName', 'senderEmail', 'senderPhone',
+          'subject', 'message', 'theme',
+          'ipAddress', 'country', 'region', 'city', 'isp', 'asn',
+          'timezone', 'clientTimezone', 'isVpnSuspected',
+          'riskLevel', 'riskReasons', 'referrer', 'userAgent',
+          'triageStatus', 'ownerNote', 'triagedAt', 'createdAt',
+          'leadCompany', 'leadRole', 'leadSource', 'leadPriority',
+          'leadNextAction', 'leadNextActionDueAtMs', 'leadOutcome'
+        ])
+        && data.messageId is string
+        && data.messageId == pathId
+        && data.messageId.size() >= 4
+        && data.messageId.size() <= 64
+        && data.messageId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120
+        && data.senderEmail is string && data.senderEmail.size() >= 3 && data.senderEmail.size() <= 254
+        && data.senderPhone is string && data.senderPhone.size() <= 40
+        && data.subject is string && data.subject.size() <= 200
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 5000
+        && data.theme is string && data.theme.size() >= 4 && data.theme.size() <= 8
+        && data.theme in ['dark', 'light']
+        && data.ipAddress is string && data.ipAddress.size() <= 64
+        && data.country is string && data.country.size() <= 80
+        && data.region is string && data.region.size() <= 80
+        && data.city is string && data.city.size() <= 80
+        && data.isp is string && data.isp.size() <= 120
+        && data.asn is string && data.asn.size() <= 64
+        && data.timezone is string && data.timezone.size() <= 64
+        && data.clientTimezone is string && data.clientTimezone.size() <= 64
+        && data.isVpnSuspected is bool
+        && data.riskLevel is string && data.riskLevel.size() >= 3 && data.riskLevel.size() <= 10
+        && data.riskLevel in ['low', 'medium', 'high']
+        && data.riskReasons is string && data.riskReasons.size() <= 240
+        && data.referrer is string && data.referrer.size() <= 200
+        && data.userAgent is string && data.userAgent.size() <= 220
+        && (!('triageStatus' in data) || (data.triageStatus is string && data.triageStatus.size() >= 3 && data.triageStatus.size() <= 16 && data.triageStatus in ['new', 'replied', 'shortlisted', 'archived']))
+        && (!('ownerNote' in data) || (data.ownerNote is string && data.ownerNote.size() <= 1000))
+        && (!('triagedAt' in data) || data.triagedAt is timestamp)
+        && (!('leadCompany' in data) || (data.leadCompany is string && data.leadCompany.size() <= 120))
+        && (!('leadRole' in data) || (data.leadRole is string && data.leadRole.size() <= 120))
+        && (!('leadSource' in data) || (data.leadSource is string && data.leadSource in ['', 'linkedin', 'referral', 'organic', 'other']))
+        && (!('leadPriority' in data) || (data.leadPriority is string && data.leadPriority in ['', 'hot', 'warm', 'cold']))
+        && (!('leadNextAction' in data) || (data.leadNextAction is string && data.leadNextAction.size() <= 200))
+        && (!('leadNextActionDueAtMs' in data) || (isWholeNumber(data.leadNextActionDueAtMs) && data.leadNextActionDueAtMs >= 0))
+        && (!('leadOutcome' in data) || (data.leadOutcome is string && data.leadOutcome in ['', 'open', 'interview', 'offer', 'closed_won', 'closed_lost']))
+        && data.createdAt is timestamp;
+    }
+
+    // Strict schema validation blueprint for AdminAuditLog (owner-only immutable create)
+    function isValidAdminAuditLog(data, pathId) {
+      return data.keys().hasAll([
+          'auditId', 'eventType', 'actorEmail', 'actorUid',
+          'summary', 'userAgent', 'timezone', 'hostname', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'auditId', 'eventType', 'actorEmail', 'actorUid',
+          'summary', 'userAgent', 'timezone', 'hostname', 'createdAt'
+        ])
+        && data.auditId is string
+        && data.auditId == pathId
+        && data.auditId.size() >= 4
+        && data.auditId.size() <= 64
+        && data.auditId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.eventType is string
+        && data.eventType.size() >= 4
+        && data.eventType.size() <= 40
+        && data.eventType in [
+          'owner_login', 'owner_logout', 'settings_updated',
+          'rule_created', 'rule_deleted', 'triage_updated', 'announcement_mutated',
+          'cms_mutated',
+          'owner_reply_sent', 'delegate_added', 'delegate_removed',
+          'delegate_assistant_permissions_updated', 'incident_mode_toggled',
+          'owner_assistant_proposed', 'owner_assistant_confirmed', 'owner_assistant_cancelled'
+        ]
+        && data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 254
+        && data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 && data.actorUid == request.auth.uid
+        && data.summary is string && data.summary.size() >= 3 && data.summary.size() <= 240
+        && data.userAgent is string && data.userAgent.size() <= 220
+        && data.timezone is string && data.timezone.size() <= 64
+        && data.hostname is string && data.hostname.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    // Voice reply locale catalog (keep in sync with src/utils/voiceLocales.ts).
+    // Prefer list.hasOnly over per-index checks — stays under Firestore's 1000-expression budget
+    // when Site Controls saves the full 8-locale default catalog.
+    function isVoiceLocaleId(value) {
+      return value is string
+        && value in ['en-US', 'en-GB', 'hi-IN', 'te-IN', 'kn-IN', 'ta-IN', 'ur-IN', 'ar-SA'];
+    }
+
+    function isValidVoiceLocalesEnabled(list) {
+      return list is list
+        && list.size() >= 1
+        && list.size() <= 8
+        && list.hasOnly(['en-US', 'en-GB', 'hi-IN', 'te-IN', 'kn-IN', 'ta-IN', 'ur-IN', 'ar-SA']);
+    }
+
+    function isAlertClass(value) {
+      return value is string && value in ['urgent', 'warning', 'digest', 'off'];
+    }
+
+    // Public "Book a call" link: '' or https on a known scheduler (mirrors src/utils/booking.ts).
+    function isValidBookingUrl(value) {
+      return value is string
+        && value.size() <= 300
+        && (value == ''
+          || value.matches('^https://([a-z0-9-]+[.])*(cal[.]com|calendly[.]com|calendar[.]app[.]google|calendar[.]google[.]com|zcal[.]co|savvycal[.]com|tidycal[.]com|outlook[.]office[.]com)/[^\\s]*$'));
+    }
+
+    function isBoundedWhole(value, min, max) {
+      return isWholeNumber(value) && value >= min && value <= max;
+    }
+
+    // Arcade switches are optional so settings saved before the arcade existed stay valid.
+    // Shape checks only: an hasOnly() over the game ids pushes the settings write past the
+    // 1000-expression limit. Unknown ids are dropped on read (sanitizeArcadeGames in src/arcade/catalog.ts).
+    function isValidArcadeFields(data) {
+      return (!('enableArcade' in data) || data.enableArcade is bool)
+        && (!('arcadeGamesEnabled' in data) || (data.arcadeGamesEnabled is list
+          && data.arcadeGamesEnabled.size() <= 16))
+        && (!('arcadeFeaturedGame' in data) || (data.arcadeFeaturedGame is string
+          && data.arcadeFeaturedGame.matches('^[a-z-]{0,24}$')));
+    }
+
+    // Strict schema for PortfolioSettings (singleton 'global' doc).
+    // hasOnly + per-field type checks (no hasAll): missing keys fail type checks; extras fail hasOnly.
+    // Dropping hasAll roughly halves key-set expression cost so create+update setDoc stays <1000.
+    function isValidPortfolioSettings(data) {
+      return data.keys().hasOnly([
+          'availabilityStatus', 'availabilityText', 'maintenanceMode', 'maintenanceMessage',
+          'enableContactForm', 'enableCvDownloads', 'strictOtpForAll',
+          'requireOtpForChat', 'requireOtpForContact', 'requireOtpForCv',
+          'showAnnouncementsBadge',
+          'enableAnnouncements', 'enableResumeStudio', 'enableDigitalCard', 'enableCommandPalette',
+          'enableBooking', 'bookingUrl', 'requireOtpForBooking', 'siteLocalesEnabled',
+          'enableTerminal', 'enablePwaInstall', 'enablePortfolioArchitecture',
+          'requireOtpForArchitecture', 'requireOtpForCaseStudies', 'requireOtpForRoleFit',
+          'enableSkillFilter', 'enableReadingModes',
+          'enableScrollHud', 'enableSiteTelemetry', 'enableRoleFit',
+          'enableArcade', 'arcadeGamesEnabled', 'arcadeFeaturedGame', 'showArcadeRecords',
+          // Allow-listed only: type checks here push a full Site Controls save past
+          // Firestore's 1000-expression budget. sanitizePortfolioSettings repairs values on read.
+          'enableCaseStudies', 'caseStudiesEnabled',
+          'incidentMode', 'incidentMessage', 'notifyOnNewInquiry',
+          'enablePortfolioChat', 'enableLiveChat', 'enableChatLlm', 'enableVoiceAgent',
+          'enableVoiceRealtime',
+          'chatMaxQuestionsPerVisitor', 'chatMaxLlmPerVisitor', 'chatMaxLiveSessionsPerVisitor',
+          'chatMaxVoiceTurnsPerVisitor',
+          'chatMaxVoiceRealtimeSessionsPerVisitor', 'chatMaxVoiceRealtimeMinutesPerVisitor',
+          'chatRateWindowHours', 'chatLlmModel',
+          'voiceSttModel', 'voiceTtsVoiceId', 'voiceRealtimeModel',
+          'chatVoiceLocalesEnabled', 'chatVoiceLocaleDefault',
+          'chatShowSuggestions', 'chatOfferLiveAgent',
+          'enableOwnerAssistant', 'enableOwnerAssistantForDelegates',
+          'alertEmailEnabled', 'alertEmailUrgent', 'alertEmailWarning', 'alertEmailDigest',
+          'alertClassNewInquiry', 'alertClassLiveChat', 'alertClassRiskDownload',
+          'alertClassUnusualTraffic', 'alertClassChatLimit', 'alertClassOverdueCrm',
+          'updatedByUid', 'updatedAt'
+        ])
+        // Exact matches below need no type or length checks; each extra check counts towards the 1000 limit.
+        && data.availabilityStatus in ['open', 'advisory', 'unavailable']
+        && data.availabilityText is string && data.availabilityText.size() <= 140
+        && data.maintenanceMode is bool
+        && data.maintenanceMessage is string && data.maintenanceMessage.size() <= 300
+        && data.enableContactForm is bool
+        && data.enableCvDownloads is bool
+        && data.strictOtpForAll is bool
+        && data.requireOtpForChat is bool
+        && data.requireOtpForContact is bool
+        && data.requireOtpForCv is bool
+        && data.showAnnouncementsBadge is bool
+        && data.enableAnnouncements is bool
+        && data.enableResumeStudio is bool
+        && data.enableDigitalCard is bool
+        && data.enableBooking is bool
+        && data.requireOtpForBooking is bool
+        && isValidBookingUrl(data.bookingUrl)
+        && isValidVoiceLocalesEnabled(data.siteLocalesEnabled)
+        && 'en-US' in data.siteLocalesEnabled
+        && data.enableCommandPalette is bool
+        && data.enableTerminal is bool
+        && data.enablePwaInstall is bool
+        && data.enablePortfolioArchitecture is bool
+        && data.requireOtpForArchitecture is bool
+        && data.requireOtpForCaseStudies is bool
+        && data.enableSkillFilter is bool
+        && data.enableReadingModes is bool
+        && data.enableScrollHud is bool
+        && data.enableSiteTelemetry is bool
+        && (!('enableRoleFit' in data) || data.enableRoleFit is bool)
+        && (!('requireOtpForRoleFit' in data) || data.requireOtpForRoleFit is bool)
+        && isValidArcadeFields(data)
+        && data.incidentMode is bool
+        && data.incidentMessage is string && data.incidentMessage.size() <= 300
+        && data.notifyOnNewInquiry is bool
+        && data.enablePortfolioChat is bool
+        && data.enableLiveChat is bool
+        && data.enableChatLlm is bool
+        && data.enableVoiceAgent is bool
+        && data.enableVoiceRealtime is bool
+        && isBoundedWhole(data.chatMaxQuestionsPerVisitor, 1, 200)
+        && isBoundedWhole(data.chatMaxLlmPerVisitor, 0, 100)
+        && isBoundedWhole(data.chatMaxLiveSessionsPerVisitor, 0, 50)
+        && isBoundedWhole(data.chatMaxVoiceTurnsPerVisitor, 0, 50)
+        && isBoundedWhole(data.chatMaxVoiceRealtimeSessionsPerVisitor, 0, 20)
+        && isBoundedWhole(data.chatMaxVoiceRealtimeMinutesPerVisitor, 0, 120)
+        && isBoundedWhole(data.chatRateWindowHours, 1, 168)
+        && data.chatLlmModel is string
+        && data.chatLlmModel.size() <= 64
+        && data.voiceSttModel is string
+        && data.voiceSttModel.size() <= 64
+        && data.voiceTtsVoiceId is string
+        && data.voiceTtsVoiceId.size() <= 64
+        && data.voiceRealtimeModel is string
+        && data.voiceRealtimeModel.size() <= 64
+        && isValidVoiceLocalesEnabled(data.chatVoiceLocalesEnabled)
+        && isVoiceLocaleId(data.chatVoiceLocaleDefault)
+        && data.chatVoiceLocalesEnabled.hasAny([data.chatVoiceLocaleDefault])
+        && data.chatShowSuggestions is bool
+        && data.chatOfferLiveAgent is bool
+        && data.enableOwnerAssistant is bool
+        && data.enableOwnerAssistantForDelegates is bool
+        && data.alertEmailEnabled is bool
+        && data.alertEmailUrgent is bool
+        && data.alertEmailWarning is bool
+        && data.alertEmailDigest is bool
+        && isAlertClass(data.alertClassNewInquiry)
+        && isAlertClass(data.alertClassLiveChat)
+        && isAlertClass(data.alertClassRiskDownload)
+        && isAlertClass(data.alertClassUnusualTraffic)
+        && isAlertClass(data.alertClassChatLimit)
+        && isAlertClass(data.alertClassOverdueCrm)
+        && data.updatedByUid == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAssistantAreaPermission(perm) {
+      return perm is map
+        && perm.keys().hasOnly(['read', 'write'])
+        && perm.read is bool
+        && perm.write is bool
+        && (!perm.write || perm.read);
+    }
+
+    // Optional per-delegate assistant matrix (subset of owner console areas).
+    function isValidAssistantPermissionsMap(map) {
+      return map is map
+        && map.size() <= 11
+        && (!('cms' in map) || isValidAssistantAreaPermission(map.cms))
+        && (!('settings' in map) || isValidAssistantAreaPermission(map.settings))
+        && (!('rules' in map) || isValidAssistantAreaPermission(map.rules))
+        && (!('messages' in map) || isValidAssistantAreaPermission(map.messages))
+        && (!('downloads' in map) || isValidAssistantAreaPermission(map.downloads))
+        && (!('chat' in map) || isValidAssistantAreaPermission(map.chat))
+        && (!('funnel' in map) || isValidAssistantAreaPermission(map.funnel))
+        && (!('alerts' in map) || isValidAssistantAreaPermission(map.alerts))
+        && (!('audit' in map) || isValidAssistantAreaPermission(map.audit))
+        && (!('delegates' in map) || isValidAssistantAreaPermission(map.delegates))
+        && (!('profile' in map) || isValidAssistantAreaPermission(map.profile));
+    }
+
+    function isValidAdminRecord(data, pathId) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdByUid', 'createdAt'])
+        && (
+          data.keys().hasOnly(['uid', 'email', 'role', 'createdByUid', 'createdAt'])
+          || data.keys().hasOnly(['uid', 'email', 'role', 'createdByUid', 'createdAt', 'assistantPermissions'])
+        )
+        && data.uid is string
+        && data.uid == pathId
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.role is string
+        && data.role == 'admin'
+        && data.createdByUid is string
+        && data.createdByUid.size() >= 1
+        && data.createdByUid.size() <= 128
+        && data.createdByUid == request.auth.uid
+        && data.createdAt is timestamp
+        && (!('assistantPermissions' in data) || isValidAssistantPermissionsMap(data.assistantPermissions));
+    }
+
+    function isValidAdminPermissionsUpdate() {
+      return incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().role == existing().role
+        && incoming().role == 'admin'
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && isValidAssistantPermissionsMap(incoming().assistantPermissions);
+    }
+
+    // Strict schema validation blueprint for AccessRule (owner-only allowlist/blocklist)
+    function isValidAccessRule(data, pathId) {
+      return data.keys().hasAll([
+          'ruleId', 'ruleType', 'matchType', 'value', 'note', 'createdByUid', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ruleId', 'ruleType', 'matchType', 'value', 'note', 'createdByUid', 'createdAt'
+        ])
+        && data.ruleId is string
+        && data.ruleId == pathId
+        && data.ruleId.size() >= 4
+        && data.ruleId.size() <= 64
+        && data.ruleId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ruleType is string && data.ruleType.size() >= 4 && data.ruleType.size() <= 8 && data.ruleType in ['allow', 'block']
+        && data.matchType is string && data.matchType.size() >= 2 && data.matchType.size() <= 10 && data.matchType in ['email', 'domain', 'ip']
+        && data.value is string && data.value.size() >= 2 && data.value.size() <= 254
+        && data.note is string && data.note.size() <= 200
+        && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 && data.createdByUid == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    // Portfolio Announcements — public list/get use isPubliclyVisibleAnnouncement()
+    // (published, legacy missing status, or scheduled with scheduledAtMs <= now).
+    // Clients must query in a way that only returns rule-satisfying docs (published
+    // query and/or scheduled + scheduledAtMs <= now); drafts stay admin-only.
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && (isAdmin() || isPubliclyVisibleAnnouncement());
+      allow list: if isAdmin() || isPubliclyVisibleAnnouncement();
+
+      // hasAppCheck() is available for Console-enforced App Check; client init is
+      // optional via VITE_RECAPTCHA_SITE_KEY. Do not hard-require here so local
+      // deploys without App Check keep working; enable Enforcement in Firebase Console.
+      allow create: if isVerifiedUser()
+        && isValidId(announcementId)
+        && isValidAnnouncementShape(incoming(), true)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerifiedUser()
+        && isValidId(announcementId)
+        && isValidAnnouncementShape(incoming(), false)
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'date', 'title', 'summary', 'badge', 'linkUrl', 'status', 'scheduledAtMs', 'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if isVerifiedUser()
+        && isValidId(announcementId)
+        && isAdmin();
+    }
+
+    // CV Download telemetry — client creates denied (Admin SDK / server writes only).
+    match /cv_downloads/{downloadId} {
+      allow get: if isVerifiedUser() && isValidId(downloadId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if false;
+      allow update: if false;
+      allow delete: if isVerifiedUser()
+        && isValidId(downloadId)
+        && isAdmin();
+    }
+
+    // Contact inquiry logs — client creates denied (Admin SDK / server writes only).
+    match /contact_messages/{messageId} {
+      allow get: if isVerifiedUser() && isValidId(messageId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if false;
+
+      // Validate only triage/CRM patch fields — older Admin-written docs may lack
+      // lead_* keys, so requiring the full create schema here blocked owner replies.
+      allow update: if isVerifiedUser()
+        && isValidId(messageId)
+        && isAdmin()
+        && incoming().createdAt == existing().createdAt
+        && incoming().triagedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'triageStatus', 'ownerNote', 'triagedAt',
+          'leadCompany', 'leadRole', 'leadSource', 'leadPriority',
+          'leadNextAction', 'leadNextActionDueAtMs', 'leadOutcome'
+        ])
+        && incoming().triageStatus is string
+        && incoming().triageStatus in ['new', 'replied', 'shortlisted', 'archived']
+        && incoming().ownerNote is string
+        && incoming().ownerNote.size() <= 1000
+        && (!('leadCompany' in incoming()) || (incoming().leadCompany is string && incoming().leadCompany.size() <= 120))
+        && (!('leadRole' in incoming()) || (incoming().leadRole is string && incoming().leadRole.size() <= 120))
+        && (!('leadSource' in incoming()) || (incoming().leadSource is string && incoming().leadSource in ['', 'linkedin', 'referral', 'organic', 'other']))
+        && (!('leadPriority' in incoming()) || (incoming().leadPriority is string && incoming().leadPriority in ['', 'hot', 'warm', 'cold']))
+        && (!('leadNextAction' in incoming()) || (incoming().leadNextAction is string && incoming().leadNextAction.size() <= 200))
+        && (!('leadNextActionDueAtMs' in incoming()) || (isWholeNumber(incoming().leadNextActionDueAtMs) && incoming().leadNextActionDueAtMs >= 0))
+        && (!('leadOutcome' in incoming()) || (incoming().leadOutcome is string && incoming().leadOutcome in ['', 'open', 'interview', 'offer', 'closed_won', 'closed_lost']));
+
+      allow delete: if isVerifiedUser()
+        && isValidId(messageId)
+        && isAdmin();
+    }
+
+    // Owner Admin Audit & Login History (strictly owner-only read/list/create/delete; immutable create)
+    match /admin_audit_logs/{auditId} {
+      allow get: if isVerifiedUser() && isValidId(auditId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(auditId)
+        && isValidAdminAuditLog(incoming(), auditId)
+        && incoming().createdAt == request.time
+        && isAdmin();
+
+      allow update: if false;
+
+      allow delete: if isVerifiedUser()
+        && isValidId(auditId)
+        && isAdmin();
+    }
+
+    // Portfolio settings split:
+    // - `public`: UX flags only (visitor-readable; no alert routing / rate caps / LLM model)
+    // - `global`: full owner policy (primary-owner read/write only)
+    function isValidPublicPortfolioSettings(data) {
+      // hasOnly only (no hasAll): missing required fields fail the type checks below.
+      return data.keys().hasOnly([
+          'availabilityStatus', 'availabilityText', 'maintenanceMode', 'maintenanceMessage',
+          'enableContactForm', 'enableCvDownloads', 'showAnnouncementsBadge',
+          'enableAnnouncements', 'enableResumeStudio', 'enableDigitalCard', 'enableCommandPalette',
+          'enableBooking', 'bookingUrl', 'requireOtpForBooking', 'siteLocalesEnabled',
+          'enableTerminal', 'enablePwaInstall', 'enablePortfolioArchitecture',
+          'enableSkillFilter', 'enableReadingModes',
+          'enableScrollHud', 'enableSiteTelemetry', 'enableRoleFit',
+          'enableArcade', 'arcadeGamesEnabled', 'arcadeFeaturedGame', 'showArcadeRecords',
+          'enableCaseStudies', 'caseStudiesEnabled',
+          'incidentMode', 'incidentMessage',
+          'enablePortfolioChat', 'enableLiveChat',
+          'chatShowSuggestions', 'chatOfferLiveAgent',
+          'updatedByUid', 'updatedAt'
+        ])
+        && data.availabilityStatus is string
+        && data.availabilityStatus in ['open', 'advisory', 'unavailable']
+        && data.availabilityText is string && data.availabilityText.size() <= 140
+        && data.maintenanceMode is bool
+        && data.maintenanceMessage is string && data.maintenanceMessage.size() <= 300
+        && data.enableContactForm is bool
+        && data.enableCvDownloads is bool
+        && data.showAnnouncementsBadge is bool
+        && data.enableAnnouncements is bool
+        && data.enableResumeStudio is bool
+        && data.enableDigitalCard is bool
+        && data.enableBooking is bool
+        && data.requireOtpForBooking is bool
+        && isValidBookingUrl(data.bookingUrl)
+        && isValidVoiceLocalesEnabled(data.siteLocalesEnabled)
+        && 'en-US' in data.siteLocalesEnabled
+        && data.enableCommandPalette is bool
+        && data.enableTerminal is bool
+        && data.enablePwaInstall is bool
+        && data.enablePortfolioArchitecture is bool
+        && data.enableSkillFilter is bool
+        && data.enableReadingModes is bool
+        && data.enableScrollHud is bool
+        && data.enableSiteTelemetry is bool
+        && (!('enableRoleFit' in data) || data.enableRoleFit is bool)
+        && isValidArcadeFields(data)
+        && data.incidentMode is bool
+        && data.incidentMessage is string && data.incidentMessage.size() <= 300
+        && data.enablePortfolioChat is bool
+        && data.enableLiveChat is bool
+        && data.chatShowSuggestions is bool
+        && data.chatOfferLiveAgent is bool
+        && (!('updatedByUid' in data) || (data.updatedByUid is string && data.updatedByUid.size() <= 128))
+        && data.updatedAt is timestamp;
+    }
+
+    // Festive themes (portfolio_settings/festive): one entry per festival, all optional.
+    function isValidFestival(f) {
+      return f is map
+        && f.keys().hasOnly(['mode', 'banner', 'title', 'subtitle'])
+        && f.mode in ['auto', 'on', 'off']
+        && f.banner is bool
+        && f.title is string && f.title.size() <= 80
+        && f.subtitle is string && f.subtitle.size() <= 160;
+    }
+
+    function isValidFestiveSettings(data) {
+      return data.keys().hasOnly(['enabled', 'festivals', 'updatedByUid', 'updatedAt'])
+        && data.enabled is bool
+        && data.festivals is map
+        && data.festivals.keys().hasOnly(['christmas', 'thanksgiving', 'diwali', 'newyear', 'eidfitr', 'eidadha', 'muharram', 'sankranti'])
+        && (!('christmas' in data.festivals) || isValidFestival(data.festivals.christmas))
+        && (!('thanksgiving' in data.festivals) || isValidFestival(data.festivals.thanksgiving))
+        && (!('diwali' in data.festivals) || isValidFestival(data.festivals.diwali))
+        && (!('newyear' in data.festivals) || isValidFestival(data.festivals.newyear))
+        && (!('eidfitr' in data.festivals) || isValidFestival(data.festivals.eidfitr))
+        && (!('eidadha' in data.festivals) || isValidFestival(data.festivals.eidadha))
+        && (!('muharram' in data.festivals) || isValidFestival(data.festivals.muharram))
+        && (!('sankranti' in data.festivals) || isValidFestival(data.festivals.sankranti))
+        && data.updatedByUid == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    match /portfolio_settings/{settingsId} {
+      // Visitors: public UX flags only. Owners: full global policy.
+      allow get: if settingsId in ['public', 'festive']
+        || (settingsId == 'global' && isVerifiedOwnerEmail());
+      allow list: if false;
+
+      // Ternary (not ||) so only one schema validator runs per write — stays under
+      // Firestore's 1000-expression budget on full Site Controls saves.
+      allow create, update: if isVerifiedOwnerEmail()
+        && settingsId in ['global', 'public', 'festive']
+        && incoming().updatedAt == request.time
+        && (
+          settingsId == 'global'
+            ? isValidPortfolioSettings(incoming())
+            : settingsId == 'public'
+              ? isValidPublicPortfolioSettings(incoming())
+              : isValidFestiveSettings(incoming())
+        );
+
+      allow delete: if false;
+    }
+
+    // Access rules: admins can read; only primary owner can create/delete (prevents delegate policy planting)
+    match /access_rules/{ruleId} {
+      allow get: if isVerifiedUser() && isValidId(ruleId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedOwnerEmail()
+        && isValidId(ruleId)
+        && isValidAccessRule(incoming(), ruleId)
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isVerifiedOwnerEmail()
+        && isValidId(ruleId);
+    }
+
+    // Secondary admin delegates (primary owner manages roster; self-get for console access)
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list: if isVerifiedOwnerEmail();
+      allow create: if isVerifiedOwnerEmail()
+        && isValidId(adminId)
+        && isValidAdminRecord(incoming(), adminId)
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedOwnerEmail()
+        && isValidId(adminId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['assistantPermissions'])
+        && isValidAdminPermissionsUpdate();
+      allow delete: if isVerifiedOwnerEmail() && isValidId(adminId);
+    }
+
+    // Durable owner KPIs + chat snapshot (Admin SDK writes only; owner console may read).
+    // Docs: owner_metrics/site (pageviews/OG), owner_metrics/chat_cache (sessions + counters).
+    match /owner_metrics/{docId} {
+      allow get: if isVerifiedUser() && isValidId(docId) && isAdmin()
+        && (docId == 'site' || docId == 'chat_cache');
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // Owner corrections to the site-text translations (Admin SDK writes only, public text).
+    match /site_translations/{locale} {
+      allow get: if isValidId(locale);
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // Portfolio CMS entities — public read of non-deleted docs; admin writes.
+    // Soft-delete of static seeds uses portfolio_seed_hides (no content tombstones).
+    function isValidPortfolioString(value, minLen, maxLen) {
+      return value is string && value.size() >= minLen && value.size() <= maxLen;
+    }
+
+    function hasAuthorAndTimestamps(data) {
+      return data.authorUid is string
+        && data.authorUid.size() >= 1
+        && data.authorUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isPublicCmsDoc() {
+      return !('deleted' in resource.data) || resource.data.deleted == false;
+    }
+
+    function isValidExperienceRole(role) {
+      return role is map
+        && role.keys().hasAll(['role', 'period', 'highlights', 'technologies'])
+        && isValidPortfolioString(role.role, 2, 120)
+        && isValidPortfolioString(role.period, 3, 80)
+        && role.location is string && role.location.size() <= 160
+        && role.employmentType is string && role.employmentType.size() <= 40
+        && role.domain is string && role.domain.size() <= 200
+        && role.proofMetric is string && role.proofMetric.size() <= 200
+        && role.recognitionBadge is string && role.recognitionBadge.size() <= 160
+        && role.highlights is list
+        && role.highlights.size() >= 1
+        && role.highlights.size() <= 12
+        && role.highlights[0] is string
+        && role.highlights[0].size() >= 10
+        && role.highlights[0].size() <= 800
+        && role.technologies is list
+        && role.technologies.size() <= 24;
+    }
+
+    function isValidExperienceRoles(roles) {
+      return roles is list
+        && roles.size() >= 1
+        && roles.size() <= 12
+        && isValidExperienceRole(roles[0])
+        && (roles.size() < 2 || isValidExperienceRole(roles[1]))
+        && (roles.size() < 3 || isValidExperienceRole(roles[2]))
+        && (roles.size() < 4 || isValidExperienceRole(roles[3]))
+        && (roles.size() < 5 || isValidExperienceRole(roles[4]))
+        && (roles.size() < 6 || isValidExperienceRole(roles[5]))
+        && (roles.size() < 7 || isValidExperienceRole(roles[6]))
+        && (roles.size() < 8 || isValidExperienceRole(roles[7]))
+        && (roles.size() < 9 || isValidExperienceRole(roles[8]))
+        && (roles.size() < 10 || isValidExperienceRole(roles[9]))
+        && (roles.size() < 11 || isValidExperienceRole(roles[10]))
+        && (roles.size() < 12 || isValidExperienceRole(roles[11]));
+    }
+
+    // Seed hide markers only (entityId + collection) — no portfolio body text.
+    match /portfolio_seed_hides/{hideId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin()
+        && isValidId(hideId)
+        && incoming().collection is string
+        && incoming().collection in [
+          'portfolio_certifications', 'portfolio_awards',
+          'portfolio_recommendations', 'portfolio_disciplines'
+        ]
+        && isValidId(incoming().entityId)
+        && hasAuthorAndTimestamps(incoming());
+      allow delete: if isAdmin() && isValidId(hideId);
+    }
+
+    match /portfolio_certifications/{certId} {
+      allow get: if isAdmin() || isPublicCmsDoc();
+      allow list: if isAdmin() || isPublicCmsDoc();
+      allow create, update: if isAdmin()
+        && isValidId(certId)
+        && isValidPortfolioString(incoming().title, 3, 180)
+        && isValidPortfolioString(incoming().issuer, 2, 120)
+        && isValidPortfolioString(incoming().issueDate, 3, 40)
+        && incoming().category in ['ai', 'cloud', 'data']
+        && incoming().skills is list
+        && incoming().skills.size() <= 32
+        && incoming().deleted is bool
+        && incoming().deleted == false
+        && hasAuthorAndTimestamps(incoming());
+      allow delete: if isAdmin() && isValidId(certId);
+    }
+
+    match /portfolio_awards/{awardId} {
+      allow get: if isAdmin() || isPublicCmsDoc();
+      allow list: if isAdmin() || isPublicCmsDoc();
+      allow create, update: if isAdmin()
+        && isValidId(awardId)
+        && isValidPortfolioString(incoming().title, 3, 180)
+        && isValidPortfolioString(incoming().organization, 2, 120)
+        && isValidPortfolioString(incoming().date, 3, 40)
+        && isValidPortfolioString(incoming().description, 10, 600)
+        && incoming().deleted is bool
+        && incoming().deleted == false
+        && hasAuthorAndTimestamps(incoming());
+      allow delete: if isAdmin() && isValidId(awardId);
+    }
+
+    match /portfolio_recommendations/{recId} {
+      allow get: if isAdmin() || isPublicCmsDoc();
+      allow list: if isAdmin() || isPublicCmsDoc();
+      allow create, update: if isAdmin()
+        && isValidId(recId)
+        && isValidPortfolioString(incoming().author, 2, 120)
+        && isValidPortfolioString(incoming().role, 2, 160)
+        && isValidPortfolioString(incoming().date, 3, 40)
+        && isValidPortfolioString(incoming().quote, 20, 2000)
+        && incoming().relationshipType in ['manager', 'direct_report', 'peer']
+        && incoming().featured is bool
+        && incoming().deleted is bool
+        && incoming().deleted == false
+        && hasAuthorAndTimestamps(incoming());
+      allow delete: if isAdmin() && isValidId(recId);
+    }
+
+    match /portfolio_disciplines/{discId} {
+      allow get: if isAdmin() || isPublicCmsDoc();
+      allow list: if isAdmin() || isPublicCmsDoc();
+      allow create, update: if isAdmin()
+        && isValidId(discId)
+        && isValidPortfolioString(incoming().title, 3, 120)
+        && isValidPortfolioString(incoming().description, 10, 400)
+        && incoming().technologies is list
+        && incoming().technologies.size() <= 24
+        && isWholeNumber(incoming().level)
+        && incoming().level >= 1
+        && incoming().level <= 100
+        && incoming().deleted is bool
+        && incoming().deleted == false
+        && hasAuthorAndTimestamps(incoming());
+      allow delete: if isAdmin() && isValidId(discId);
+    }
+
+    match /portfolio_cisco_role/{roleId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin()
+        && roleId == 'current'
+        && incoming().highlights is list
+        && incoming().highlights.size() <= 12
+        && incoming().technologies is list
+        && incoming().technologies.size() <= 24
+        && hasAuthorAndTimestamps(incoming());
+      allow delete: if isAdmin() && roleId == 'current';
+    }
+
+    match /portfolio_experience/{companyKey} {
+      allow get, list: if true;
+      allow create, update: if isAdmin()
+        && companyKey in ['cisco', 'hcl', 'tcs']
+        && incoming().companyKey == companyKey
+        && isValidPortfolioString(incoming().companyTag, 0, 80)
+        && isValidPortfolioString(incoming().tenure, 0, 80)
+        && isValidPortfolioString(incoming().location, 0, 160)
+        && isValidExperienceRoles(incoming().roles)
+        && hasAuthorAndTimestamps(incoming());
+      allow delete: if isAdmin() && companyKey in ['cisco', 'hcl', 'tcs'];
+    }
+  }
+}

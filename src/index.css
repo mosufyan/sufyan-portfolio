@@ -1,0 +1,954 @@
+@import "tailwindcss";
+/* Arcade games, by the shape of the box they are given: wider than tall, or only a phone-on-its-side high. */
+@custom-variant wide-box (@container arcade (min-aspect-ratio: 6/5));
+@custom-variant short-box (@container arcade (max-height: 380px));
+/* Arcade picker: list beside the demo on laptops and on phones held sideways, where stacking would push Play off screen. */
+@custom-variant arcade-side {
+  @media (min-width: 64rem), (min-width: 40rem) and (max-height: 30rem) {
+    @slot;
+  }
+}
+
+@layer base {
+  :root {
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-display: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --page-pad-x: max(1rem, env(safe-area-inset-left));
+    --page-pad-r: max(1rem, env(safe-area-inset-right));
+    --page-max: 80rem; /* ~max-w-7xl, grows slightly on ultra-wide */
+    /*
+     * iOS installed PWA uses apple-mobile-web-app-status-bar-style=black-translucent,
+     * so content draws under the status bar / Dynamic Island. Keep chrome offsets in
+     * sync so the sticky navbar stays visible below the unsafe area.
+     */
+    --safe-area-top: env(safe-area-inset-top, 0px);
+    --navbar-row-h: 3.5rem; /* matches Navbar h-14 */
+    --site-chrome-offset: calc(var(--navbar-row-h) + var(--safe-area-top));
+  }
+
+  @media (min-width: 640px) {
+    :root {
+      --navbar-row-h: 4rem; /* matches Navbar sm:h-16 */
+    }
+  }
+
+  @media (min-width: 1536px) {
+    :root {
+      --page-max: 90rem;
+    }
+  }
+
+  @media (min-width: 1920px) {
+    :root {
+      --page-max: 96rem;
+    }
+  }
+
+  /* Large desktop / 4K / TV wall displays */
+  @media (min-width: 2560px) {
+    :root {
+      --page-max: 112rem;
+    }
+  }
+
+  @media (min-width: 3840px) {
+    :root {
+      --page-max: 140rem;
+    }
+  }
+
+  html {
+    background-color: #06080d;
+    color: #e2e8f0;
+    overflow-x: clip;
+    scroll-padding-top: calc(6rem + var(--safe-area-top));
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  @media (min-width: 768px) {
+    html {
+      scroll-padding-top: calc(4.5rem + var(--safe-area-top));
+    }
+  }
+
+  /* Sticky site chrome: dark fill extends into the status-bar safe area */
+  header.navbar-chrome {
+    padding-top: var(--safe-area-top);
+  }
+
+  /*
+   * Modal panels: fill the usable viewport on phones/tablets.
+   * Older min(100dvh, 35-38rem) clamps left large empty gaps on tall phones
+   * (especially installed iOS PWAs). Soft rem caps apply only from lg up via
+   * --modal-lg-max (override per dialog).
+   */
+  .modal-panel-h {
+    --modal-lg-max: 46rem;
+    max-height: calc(
+      100dvh - var(--safe-area-top) - env(safe-area-inset-bottom, 0px) - 1.25rem
+    );
+  }
+
+  @media (min-width: 1024px) {
+    .modal-panel-h {
+      max-height: min(calc(100dvh - 2.5rem), var(--modal-lg-max));
+    }
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #06080d;
+    color: #e2e8f0;
+    overflow-x: clip;
+    min-width: 0;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  img,
+  video,
+  svg,
+  canvas {
+    max-width: 100%;
+    height: auto;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    overflow-wrap: anywhere;
+  }
+
+  p,
+  li,
+  label,
+  span {
+    overflow-wrap: break-word;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/*
+ * Theme-aware text selection.
+ * Do not use Tailwind selection:* utilities on .site-theme — in v4 they also emit
+ * descendant `::selection` rules (e.g. .selection\:text-cyan-200 ::selection), and
+ * pale cyan text on a light highlight becomes unreadable in light theme.
+ */
+.site-theme::selection,
+.site-theme *::selection {
+  background-color: rgb(34 211 238 / 0.28);
+  color: #ecfeff;
+}
+
+/* Shared responsive page shell used across sections */
+.page-shell {
+  width: 100%;
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+
+@media (min-width: 640px) {
+  .page-shell {
+    padding-inline: max(1.5rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+}
+
+@media (min-width: 1024px) {
+  .page-shell {
+    padding-inline: max(2rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+}
+
+@media (min-width: 2560px) {
+  .page-shell {
+    padding-inline: max(3rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+}
+
+@media (min-width: 3840px) {
+  .page-shell {
+    padding-inline: max(4.5rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+}
+
+/* Fluid type scale: phones → tablets → desktops → TV walls */
+.fluid-display {
+  font-size: clamp(1.75rem, 1.05rem + 2.4vw, 5.25rem);
+  line-height: 1.08;
+}
+
+.fluid-title {
+  font-size: clamp(1.35rem, 1rem + 1.1vw, 2.75rem);
+  line-height: 1.15;
+}
+
+.fluid-body {
+  font-size: clamp(0.875rem, 0.82rem + 0.28vw, 1.2rem);
+  line-height: 1.65;
+}
+
+.fluid-lead {
+  font-size: clamp(1rem, 0.92rem + 0.55vw, 1.65rem);
+  line-height: 1.45;
+}
+
+/* Soft ambient motion for section atmospheres (respects reduced-motion) */
+@keyframes ambient-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(2%, -1.5%, 0) scale(1.06);
+    opacity: 0.7;
+  }
+}
+
+@keyframes shimmer-sweep {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.ambient-orb {
+  animation: ambient-drift 14s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.ambient-orb-delayed {
+  animation-delay: -7s;
+}
+
+.text-shimmer {
+  background-image: linear-gradient(
+    110deg,
+    rgba(148, 163, 184, 0.55) 0%,
+    var(--accent-shimmer, rgba(34, 211, 238, 0.95)) 45%,
+    rgba(148, 163, 184, 0.55) 90%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer-sweep 4.5s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-orb,
+  .ambient-orb-delayed,
+  .text-shimmer {
+    animation: none !important;
+  }
+
+  .text-shimmer {
+    color: inherit;
+    background: none;
+    -webkit-background-clip: unset;
+    background-clip: unset;
+  }
+}
+
+/* Horizontally scrollable chip / filter rows without page overflow */
+.scroll-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.375rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  max-width: 100%;
+  padding-bottom: 0.125rem;
+}
+
+.scroll-chips > * {
+  flex-shrink: 0;
+}
+
+@media (min-width: 640px) {
+  .scroll-chips {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+/* Subtle tech grid background */
+.bg-tech-grid {
+  background-image: radial-gradient(rgba(56, 189, 248, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.bg-dot-pattern {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #090c13;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* High-fidelity Dark Mode Print / PDF preservation */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 9mm 8mm;
+  }
+
+  *,
+  *::before,
+  *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
+  html,
+  body {
+    background-color: #06080d !important;
+    color: #e2e8f0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  html[data-cv-print-theme="light"],
+  html[data-cv-print-theme="light"] body {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .print-no-blur {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .print-reset-motion {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  .print-force-visible {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  /* Ensure gradient-clipped headings render crisp solid color in browser print */
+  [class*="bg-clip-text"] {
+    -webkit-text-fill-color: #38bdf8 !important;
+    color: #38bdf8 !important;
+    background-image: none !important;
+  }
+
+  html[data-cv-print-theme="light"] [class*="bg-clip-text"] {
+    -webkit-text-fill-color: #0369a1 !important;
+    color: #0369a1 !important;
+  }
+
+  .pdf-keep-together {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .pdf-keep-next {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+
+  .pdf-doc .pdf-section {
+    padding: 20px 24px !important;
+  }
+
+  .pdf-doc .pdf-row-sm {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+  }
+
+  .pdf-doc .pdf-footer-row {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+  }
+
+  .pdf-doc .pdf-cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+
+  .pdf-doc .pdf-cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  .pdf-doc .pdf-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .pdf-doc .pdf-cols-12 {
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+  }
+
+  .pdf-doc .pdf-span-7 {
+    grid-column: span 7 / span 7 !important;
+  }
+
+  .pdf-doc .pdf-span-5 {
+    grid-column: span 5 / span 5 !important;
+  }
+
+  .pdf-doc .pdf-title-lg {
+    font-size: 2.25rem !important;
+    line-height: 1.08 !important;
+  }
+
+  .pdf-doc .pdf-h2 {
+    font-size: 1.5rem !important;
+    line-height: 1.2 !important;
+  }
+}
+
+/* Force desktop multi-column grids and horizontal rows during offscreen PDF capture regardless of preview pane width */
+.pdf-capture .pdf-section {
+  padding: 24px 32px !important;
+}
+.pdf-capture .pdf-row-sm {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+.pdf-capture .pdf-footer-row {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+.pdf-capture .pdf-title-lg {
+  font-size: 2.5rem !important;
+  line-height: 1.08 !important;
+}
+.pdf-capture .pdf-h2 {
+  font-size: 1.65rem !important;
+  line-height: 1.2 !important;
+}
+.pdf-capture .pdf-cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+.pdf-capture .pdf-cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+.pdf-capture .pdf-cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+.pdf-capture .pdf-cols-12 {
+  grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+}
+.pdf-capture .pdf-span-7 {
+  grid-column: span 7 / span 7 !important;
+}
+.pdf-capture .pdf-span-5 {
+  grid-column: span 5 / span 5 !important;
+}
+
+/* CV Print Density Modes (synchronized across preview, smart A4 guides, browser print & PDF export) */
+[data-cv-density="ultra"] .pdf-section {
+  padding: 10px 16px !important;
+}
+.pdf-capture[data-cv-density="ultra"] .pdf-section {
+  padding: 10px 18px !important;
+}
+[data-cv-density="ultra"] .pdf-title-lg {
+  font-size: 1.75rem !important;
+  line-height: 1.05 !important;
+}
+[data-cv-density="ultra"] .pdf-h2 {
+  font-size: 1.18rem !important;
+  line-height: 1.15 !important;
+}
+[data-cv-density="ultra"] .space-y-8 > :not(:last-child) {
+  margin-bottom: 0.75rem !important;
+}
+[data-cv-density="ultra"] .space-y-6 > :not(:last-child) {
+  margin-bottom: 0.55rem !important;
+}
+[data-cv-density="ultra"] .space-y-5 > :not(:last-child) {
+  margin-bottom: 0.45rem !important;
+}
+[data-cv-density="ultra"] [data-pdf-block].rounded-xl,
+[data-cv-density="ultra"] [data-pdf-block].rounded-2xl,
+[data-cv-density="ultra"] [data-pdf-block] .rounded-xl,
+[data-cv-density="ultra"] [data-pdf-block] .rounded-2xl {
+  padding: 0.5rem 0.7rem !important;
+}
+[data-cv-density="ultra"] p,
+[data-cv-density="ultra"] li {
+  line-height: 1.38 !important;
+}
+
+[data-cv-density="compact"] .pdf-section {
+  padding: 14px 24px !important;
+}
+.pdf-capture[data-cv-density="compact"] .pdf-section {
+  padding: 14px 26px !important;
+}
+[data-cv-density="compact"] .pdf-title-lg {
+  font-size: 2rem !important;
+  line-height: 1.06 !important;
+}
+[data-cv-density="compact"] .pdf-h2 {
+  font-size: 1.35rem !important;
+  line-height: 1.18 !important;
+}
+[data-cv-density="compact"] .space-y-8 > :not(:last-child) {
+  margin-bottom: 1.15rem !important;
+}
+[data-cv-density="compact"] .space-y-6 > :not(:last-child) {
+  margin-bottom: 0.85rem !important;
+}
+[data-cv-density="compact"] [data-pdf-block].rounded-xl,
+[data-cv-density="compact"] [data-pdf-block].rounded-2xl,
+[data-cv-density="compact"] [data-pdf-block] .rounded-xl,
+[data-cv-density="compact"] [data-pdf-block] .rounded-2xl {
+  padding: 0.7rem 0.9rem !important;
+}
+
+[data-cv-density="relaxed"] .pdf-section {
+  padding: 34px 40px !important;
+}
+.pdf-capture[data-cv-density="relaxed"] .pdf-section {
+  padding: 32px 38px !important;
+}
+[data-cv-density="relaxed"] .space-y-8 > :not(:last-child) {
+  margin-bottom: 2.35rem !important;
+}
+[data-cv-density="relaxed"] .space-y-6 > :not(:last-child) {
+  margin-bottom: 1.75rem !important;
+}
+
+[data-cv-density="editorial"] .pdf-section {
+  padding: 42px 48px !important;
+}
+.pdf-capture[data-cv-density="editorial"] .pdf-section {
+  padding: 38px 44px !important;
+}
+[data-cv-density="editorial"] .pdf-title-lg {
+  font-size: 2.75rem !important;
+  line-height: 1.1 !important;
+}
+[data-cv-density="editorial"] .pdf-h2 {
+  font-size: 1.75rem !important;
+  line-height: 1.25 !important;
+}
+[data-cv-density="editorial"] .space-y-8 > :not(:last-child) {
+  margin-bottom: 2.85rem !important;
+}
+[data-cv-density="editorial"] .space-y-6 > :not(:last-child) {
+  margin-bottom: 2.15rem !important;
+}
+[data-cv-density="editorial"] [data-pdf-block].rounded-xl,
+[data-cv-density="editorial"] [data-pdf-block].rounded-2xl,
+[data-cv-density="editorial"] [data-pdf-block] .rounded-xl,
+[data-cv-density="editorial"] [data-pdf-block] .rounded-2xl {
+  padding: 1.35rem 1.5rem !important;
+}
+[data-cv-density="editorial"] p,
+[data-cv-density="editorial"] li {
+  line-height: 1.7 !important;
+}
+
+/* ── Site-text translations (src/i18n) ───────────────────────────────────── */
+/* Letter-spacing splits joined Arabic/Urdu letters and Indic conjuncts: drop it outside English. */
+html:not([lang|='en']) *:not(:lang(en)) {
+  letter-spacing: normal !important;
+}
+/* RTL pages still show English career content (roles, dates, counts): every element takes its
+   text direction from its own first strong character, so English keeps its word / number / punctuation
+   order (".and India" → "and India.", "2019 — 2013 .01" → "01. 2013 — 2019") while the page layout
+   (flex order, alignment) stays mirrored. */
+html[dir='rtl'] body :where(*) {
+  unicode-bidi: plaintext;
+}
+/* The holiday greeting is two isolated phrases with no text of its own to take a direction from. */
+html[dir='rtl'] .festive-banner p {
+  unicode-bidi: isolate;
+}
+/* "start" follows each line's own direction, so lines opening with an English name would jump to the
+   left edge: pin the page's right edge. The Owner Console (dir="ltr") keeps its left edge. */
+html[dir='rtl'] body,
+html[dir='rtl'] .text-left {
+  text-align: right;
+}
+html[dir='rtl'] .text-right,
+html[dir='rtl'] [dir='ltr'][lang='en'],
+html[dir='rtl'] [dir='ltr'][lang='en'] .text-left {
+  text-align: left;
+}
+html[dir='rtl'] [dir='ltr'][lang='en'] .text-right {
+  text-align: right;
+}
+/* Urdu and Arabic. Without a named font each device picks its own: macOS and iOS draw Urdu in Nastaliq,
+   whose tall slanted letters spill out of buttons. One bundled Naskh-style font keeps text level and the
+   same everywhere (and works when Google Fonts is blocked); the unicode-range means only pages showing
+   Arabic script download it. It blocks briefly while loading, so the Nastaliq system font never flashes. */
+@font-face {
+  font-family: 'Noto Sans Arabic Variable';
+  font-style: normal;
+  font-display: block;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/noto-sans-arabic/files/noto-sans-arabic-arabic-wght-normal.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+200C-200F, U+FB50-FDFF, U+FE70-FEFC;
+}
+html[dir='rtl'] {
+  /* system-ui second: it draws the spaces and English words when Google Fonts is blocked. */
+  --font-arabic: 'Noto Sans Arabic Variable', system-ui, 'Segoe UI', Tahoma;
+  --font-sans: 'Plus Jakarta Sans', var(--font-arabic), sans-serif;
+  --font-display: 'Outfit', 'Plus Jakarta Sans', var(--font-arabic), sans-serif;
+  /* No generic monospace: it draws Arabic as stretched typewriter letters. */
+  --font-mono: 'JetBrains Mono', 'Plus Jakarta Sans', var(--font-arabic), sans-serif;
+}
+/* Set by I18nProvider only while the first non-English dictionary downloads (max 2.5 s). */
+html[data-i18n-loading] :is(.site-theme, .site-overlay) {
+  visibility: hidden;
+}
+
+/* ── Assistant charts ────────────────────────────────────────────────────── */
+/* Order matters: neighbouring colours stay distinct for colour-blind readers in both themes. */
+:root {
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-5: #e24d8b;
+  --chart-6: #0aac23;
+  --chart-7: #9887ef;
+  --chart-8: #eb6263;
+  --chart-surface: #0f172a;
+  --chart-border: #26344d;
+  --chart-track: #1e293b;
+  --chart-axis: #475569;
+  --chart-ink: #f1f5f9;
+  --chart-ink-2: #a3b1c6;
+}
+html[data-theme='light'] {
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-5: #ee7fac;
+  --chart-6: #008a17;
+  --chart-7: #6a4ce2;
+  --chart-8: #ec4647;
+  --chart-surface: #ffffff;
+  --chart-border: #dbe3ee;
+  --chart-track: #eef2f7;
+  --chart-axis: #c2c9d4;
+  --chart-ink: #0f172a;
+  --chart-ink-2: #55637a;
+}
+/* Arcade games (src/arcade): canvas and DOM games read only these, so every theme applies. */
+:root {
+  --arcade-bg: #070b14;
+  --arcade-surface: #0f172a;
+  --arcade-surface-2: #131c2e;
+  --arcade-grid: #1e293b;
+  --arcade-border: #26344d;
+  --arcade-ink: #e2e8f0;
+  --arcade-muted: #94a3b8;
+  --arcade-accent: var(--accent-400, #22d3ee);
+  --arcade-accent-soft: var(--accent-glow-soft, rgba(34, 211, 238, 0.22));
+  --arcade-on-accent: #031317;
+  --arcade-good: #34d399;
+  --arcade-warn: #fbbf24;
+  --arcade-bad: #f87171;
+  --arcade-on-status: #04130c;
+}
+html[data-theme='light'] {
+  --arcade-bg: #f1f5f9;
+  --arcade-surface: #ffffff;
+  --arcade-surface-2: #f8fafc;
+  --arcade-grid: #dbe3ee;
+  --arcade-border: #cbd5e1;
+  --arcade-ink: #0f172a;
+  --arcade-muted: #475569;
+  --arcade-accent: #0e7490;
+  --arcade-accent-soft: rgba(14, 116, 144, 0.12);
+  --arcade-on-accent: #ffffff;
+  --arcade-good: #047857;
+  --arcade-warn: #b45309;
+  --arcade-bad: #b91c1c;
+  --arcade-on-status: #ffffff;
+}
+html[data-theme='light'][data-accent='amber'] {
+  --arcade-accent: #b45309;
+  --arcade-accent-soft: rgba(180, 83, 9, 0.12);
+}
+html[data-accent='amber']:not([data-theme='light']) {
+  --arcade-on-accent: #1c1003;
+}
+.arcade-surface {
+  touch-action: none;
+  overscroll-behavior: contain;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.arcade-btn-primary,
+.arcade-btn-ghost,
+.arcade-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  transition: transform 120ms, filter 150ms, background-color 150ms, color 150ms;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Lit from above with a darker lower edge, so it looks like a solid key. */
+.arcade-lit,
+.arcade-btn-primary {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -3px 0 rgb(0 0 0 / 0.18), 0 6px 18px -8px var(--arcade-accent);
+}
+.arcade-btn-primary {
+  min-height: 3rem;
+  padding: 0 1.5rem;
+  background-color: var(--arcade-accent);
+  color: var(--arcade-on-accent);
+}
+.arcade-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.arcade-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.arcade-btn-ghost {
+  min-height: 3rem;
+  padding: 0 1.25rem;
+  border: 1px solid var(--arcade-border);
+  background-color: var(--arcade-surface-2);
+  color: var(--arcade-ink);
+}
+.arcade-btn-ghost:hover:not(:disabled),
+.arcade-btn-icon:hover {
+  filter: brightness(1.08);
+}
+.arcade-btn-ghost:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.arcade-btn-icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  background-color: var(--arcade-surface);
+  border: 1px solid var(--arcade-border);
+  color: var(--arcade-ink);
+}
+/* A game measures its own box, not the window: the picker shows games scaled inside a stage. */
+.arcade-box {
+  container: arcade / size;
+}
+/* A game's own world: worldStyle() sets the colours. */
+.arcade-world {
+  color: var(--arcade-ink);
+  background:
+    radial-gradient(90% 55% at 50% 108%, color-mix(in srgb, var(--world-glow) 22%, transparent), transparent),
+    linear-gradient(var(--world-top), var(--world-bottom));
+}
+.arcade-sheet {
+  border-radius: 1.75rem;
+  border: 1px solid var(--arcade-border);
+  background-color: var(--arcade-surface);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 24px 60px -24px rgb(0 0 0 / 0.6);
+}
+.arcade-slab {
+  border-radius: 1.25rem;
+  border: 1px solid var(--arcade-border);
+  background-color: var(--arcade-surface);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 8px 20px -14px rgb(0 0 0 / 0.55);
+}
+button.arcade-slab {
+  transition: transform 140ms, border-color 140ms, background-color 140ms;
+  -webkit-tap-highlight-color: transparent;
+}
+.arcade-slab[data-on='true'] {
+  border-color: var(--arcade-accent);
+  background-color: color-mix(in srgb, var(--arcade-accent) 16%, var(--arcade-surface));
+  box-shadow: inset 0 0 0 1px var(--arcade-accent), 0 10px 26px -14px var(--arcade-accent);
+}
+.arcade-slab[data-on='good'] {
+  border-color: var(--arcade-good);
+  background-color: color-mix(in srgb, var(--arcade-good) 16%, var(--arcade-surface));
+  box-shadow: inset 0 0 0 1px var(--arcade-good);
+}
+.arcade-slab[data-on='bad'] {
+  border-color: var(--arcade-bad);
+  background-color: color-mix(in srgb, var(--arcade-bad) 16%, var(--arcade-surface));
+  box-shadow: inset 0 0 0 1px var(--arcade-bad);
+}
+/* A service on fire (On-Call Hero). White text stays above 4.5:1 down the whole gradient. */
+.arcade-slab.arcade-hot {
+  color: #ffffff;
+  border-color: #ff8a96;
+  background: linear-gradient(#d62839, #8f0d22);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 0 26px -4px #ff3b4e;
+}
+/* Sheet of paper: light in both themes, so messages look like messages. */
+.arcade-paper {
+  --arcade-surface: #ffffff;
+  --arcade-surface-2: #f1f5f9;
+  --arcade-border: #d5deea;
+  --arcade-ink: #0f172a;
+  --arcade-muted: #475569;
+  --arcade-accent: #0e7490;
+  --arcade-on-accent: #ffffff;
+  --arcade-good: #047857;
+  --arcade-bad: #be123c;
+  --arcade-warn: #b45309;
+  --arcade-on-status: #ffffff;
+  color: var(--arcade-ink);
+  background-color: #ffffff;
+}
+html[data-accent='amber'] .arcade-paper {
+  --arcade-accent: #b45309;
+}
+/* Solid letter tile or coloured key: set --tone. */
+.arcade-tile3d {
+  color: #ffffff;
+  background: linear-gradient(color-mix(in srgb, var(--tone) 88%, #ffffff), var(--tone));
+  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.4), 0 3px 0 color-mix(in srgb, var(--tone) 55%, #000000), 0 6px 12px -6px rgb(0 0 0 / 0.6);
+}
+/* Big touch keys under the action games. */
+.arcade-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--arcade-border);
+  background-color: var(--arcade-surface-2);
+  color: var(--arcade-ink);
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -3px 0 rgb(0 0 0 / 0.18);
+}
+.arcade-key-main {
+  border-color: transparent;
+  background-color: var(--arcade-accent);
+  color: var(--arcade-on-accent);
+}
+.arcade-art {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+}
+.arcade-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arcade-btn-primary:active:not(:disabled),
+  .arcade-btn-ghost:active:not(:disabled),
+  .arcade-btn-icon:active,
+  .arcade-key:active,
+  button.arcade-slab:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) {
+    button.arcade-slab:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: var(--arcade-accent);
+    }
+  }
+  .arcade-rise {
+    animation: arcade-rise 260ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  }
+}
+@keyframes arcade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.arcade-btn-primary:focus-visible,
+.arcade-btn-ghost:focus-visible,
+.arcade-btn-icon:focus-visible,
+.arcade-key:focus-visible,
+button.arcade-slab:focus-visible,
+.arcade-card:focus-visible {
+  outline: 2px solid var(--arcade-accent);
+  outline-offset: 2px;
+}
+
+.assistant-chart {
+  background: var(--chart-surface);
+  border-color: var(--chart-border);
+  color: var(--chart-ink);
+}
+
+/* Festive themes: sections go see-through so the scene behind the page shows. */
+html .site-theme.festive-on section.bg-\[\#06080d\],
+html .site-theme.festive-on section.bg-\[\#07090e\] {
+  background-color: transparent !important;
+}
+html[data-theme='light'] .site-theme.festive-on {
+  background-color: #f8fafc !important;
+}
+/* Room for the greeting pill above the hero text below desktop width. */
+@media (max-width: 1023px) {
+  .site-theme.festive-banner-on #overview {
+    padding-top: 3.75rem;
+  }
+}
+.festive-banner-pill {
+  animation: festive-drop 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) both 0.3s;
+}
+.festive-shine {
+  background: linear-gradient(100deg, #fff 40%, #fef3c7 50%, #fff 60%) 0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: festive-shine 4s linear infinite;
+}
+@keyframes festive-drop {
+  from { opacity: 0; transform: translateY(-14px) scale(0.96); }
+}
+@keyframes festive-shine {
+  to { background-position: -250% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .festive-banner-pill,
+  .festive-shine {
+    animation: none;
+  }
+}

@@ -1,0 +1,28 @@
+version: 2
+updates:
+  # One open npm PR at a time. All minor/patch bumps share one lockfile PR so
+  # merging the first update does not conflict the next Dependabot branch.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 1
+    groups:
+      npm-minor-patch:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+    # Majors stay ungrouped for review, but still share the limit of 1 open PR.
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      github-actions:
+        patterns:
+          - '*'
