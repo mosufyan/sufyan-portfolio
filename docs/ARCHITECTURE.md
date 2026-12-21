@@ -1,6 +1,6 @@
 # 🗺️ Portfolio Architecture
 
-Living documentation for the Mohammed Sufyan portfolio (v1.12.2) — React/Vite client in 8 languages, Express API, Firebase Auth/Firestore, Portfolio CMS, festive themes, role-fit matcher (OTP gated), Engineering Arcade, arcade site records, case-study deep dives (OTP gated), real-user insights, SEO pre-render, owner backup, and owner governance.
+Living documentation for the Mohammed Sufyan portfolio (v1.12.3) — React/Vite client in 8 languages, Express API, Firebase Auth/Firestore, Portfolio CMS, festive themes, role-fit matcher (OTP gated), Engineering Arcade, arcade site records, case-study deep dives (OTP gated), real-user insights, SEO pre-render, owner backup, and owner governance.
 
 Related: [SECURITY.md](./SECURITY.md) · [SECURITY_CONFIGURATION.md](./SECURITY_CONFIGURATION.md) · [EXTERNAL_TOOLS_AND_COSTS.md](./EXTERNAL_TOOLS_AND_COSTS.md) · [PORTFOLIO_ASSESSMENT.md](./PORTFOLIO_ASSESSMENT.md) · [CI.md](./CI.md) · [README](../README.md)
 
