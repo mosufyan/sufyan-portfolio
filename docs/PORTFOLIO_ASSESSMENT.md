@@ -3,9 +3,9 @@
 Honest maturity review of **mohammedsufyan.com** after gold-path closure **and** production ops wiring.  
 Related: [SECURITY.md](./SECURITY.md) · [SECURITY_CONFIGURATION.md](./SECURITY_CONFIGURATION.md) · [EXTERNAL_TOOLS_AND_COSTS.md](./EXTERNAL_TOOLS_AND_COSTS.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [CI.md](./CI.md)
 
-**Reassessment date:** 2026-12-19 evening (PT) — uptime clock recounted, live gold path rechecked, and the pre-launch security checklist reviewed against the portfolio. v1.7.3 is on `main` (preview-host and unknown-path hardening) and is not deployed yet; production is still v1.7.2. Earlier the same day: v1.7.0 added six investigation games; v1.6.0 added the Engineering Arcade; v1.5.1 and v1.5.0 added festive themes; v1.4.1 refreshed the architecture map; v1.4.0 added Web Vitals, role-fit, crawler pre-render, backup / restore, and local CI. Previous: 2026-12-14 — 98 overall.
+**Updated:** 2026-12-20 evening (PT), for v1.12.2 — readiness rechecked on the live site, uptime clock recounted, delivery and secrets brought up to date. The scores were last reviewed on 2026-12-19 and are unchanged. Since then: v1.8 to v1.12 (arcade insights and records, branded emails, more festive themes, rich arcade graphics), tighter list rules for visitors, one combined secret, a public repository with clean history, and the iPhone app.
 
-> Scores below are the current written assessment. Live production proof is from v1.7.2. v1.7.3 hardening counts after the local Cloud Run deploy.
+> Scores below are the current written assessment. Live production proof is from v1.12.2.
 
 ---
 
@@ -13,18 +13,18 @@ Related: [SECURITY.md](./SECURITY.md) · [SECURITY_CONFIGURATION.md](./SECURITY_
 
 | Goal | Realistic target | Where you are today |
 |------|------------------|---------------------|
-| Security | Defense-in-depth, no known high-severity gold-path gaps | **~98/100** (unchanged. The 2026-12-19 checklist review found the live gold path intact. v1.7.3 tightens preview hosts and returns 404 for unknown paths, and that code is on `main` but not live yet. Remaining points are still the unfinished 30-day uptime window, optional strict styles, and the open follow-ups below) |
+| Security | Defense-in-depth, no known high-severity gold-path gaps | **~98/100** (unchanged. The 2026-12-19 checklist review found the live gold path intact. Preview hosts are limited and unknown paths return 404, both live. Remaining points are still the unfinished 30-day uptime window, optional strict styles, and the open follow-ups below) |
 | Observability | Product telemetry + SRE hooks | **~99/100** (was 98: the listed gap — real-user Core Web Vitals — is closed, by device, plus section dwell time, scroll depth, skill-filter demand and role-fit runs, all readable by the Owner Assistant) |
 | Product polish | Recruiter-ready + control map | **~99/100** (was 98: "Does he fit your role?" job-description matcher, crawler-readable page + rich JSON-LD + hreflang, owner backup / restore, larger owner-assistant call view) |
 | **Overall** | World-class personal security portfolio | **~98/100** (unchanged; the 99 criteria below are time- and review-based) |
 
-Live proof (2026-12-19, 10:49 PM PT): production `/api/health` gold path **10/10**, `productionReady: true`, version **v1.7.2**. `/api/uptime` returned **ok** with Redis and mail true. The current Cloud Run instance had been up about 6 hours; that instance age is separate from the external monitor.
+Live proof (2026-12-20, evening PT): production `/api/health` gold path **10/10**, `productionReady: true`, version **v1.12.2**, and `/api/uptime` returned **ok**.
 
-**Uptime clock:** started **2026-11-28 3:56 AM PT**, when UptimeRobot was marked live. By 2026-12-19 10:49 PM PT, **22 days** had elapsed. Thirty consecutive days land on **2026-12-28 about 3:56 AM PT**. The public site and `/api/uptime` were healthy at this reassessment. The UptimeRobot dashboard was not readable from this review, so a clean 22-day green streak is the calendar progress, not a downloaded incident log.
+**Uptime clock:** started **2026-11-28 3:56 AM PT**, when UptimeRobot was marked live. By the evening of 2026-12-20, **22 full days** had elapsed. Thirty consecutive days land on **2026-12-28 about 3:56 AM PT**. The public site and `/api/uptime` were healthy at this reassessment. The UptimeRobot dashboard was not readable from this review, so a clean 22-day green streak is the calendar progress, not a downloaded incident log.
 
 **Why not 99?** The 30-day window is past the 20-day mark and still short of 30. Other 99 criteria are also still open:
 
-1. Finish **~30 consecutive days** of UptimeRobot green (8 days remain as of this reassessment). Confirm the dashboard stayed green across that window.
+1. Finish **~30 consecutive days** of UptimeRobot green (ends 2026-12-28). Confirm the dashboard stayed green across that window.
 2. Optional: `CSP_STRICT_STYLES=true` after `/api/csp-report` is quiet for style-src-elem/attr. Live status still reports `cspStrictStyles: false`.
 3. Reviewed translations and a case-study section, as already listed for the overall 99.
 
@@ -86,7 +86,7 @@ xychart-beta
 | Recruiters map their posting to the site by hand | **Role-fit matcher** with grounded evidence (AI when enabled, keyword evidence otherwise) |
 | Crawlers without JavaScript saw an empty `#root`; minimal JSON-LD | **Semantic snapshot** for search / preview bots, Person + credentials + education JSON-LD, hreflang for 8 languages, self-canonical `?lang=` pages |
 | Content only recoverable from Firestore backups | **Owner backup / restore** (JSON, dry-run preview, validated, never deletes) |
-| GitHub Actions minutes exhausted → no gate | **`npm run ci:local`** (temporary fallback while minutes are exhausted) runs every CI job locally (incl. rules emulator on Java 21) and `--deploy` ships rules, image, Cloud Run, smoke test and release |
+| GitHub Actions minutes exhausted → no gate | **The repository is public, so standard runners are free** and every check runs on GitHub again. `npm run ci:local` stays as a fallback |
 | Architecture overview was one wide Mermaid chart, unreadable on phones | **v1.4.1:** colorful, clickable full-stack map (people → browser → edge → API → data / AI / observability → delivery) with v1.4.0 features badged, plus role-fit, insights and backup sequence flows; docs brought up to date |
 
 ### What moved the needle (2026-12-14)
@@ -133,24 +133,23 @@ Vendor inventory (incl. UptimeRobot, Sentry, Slack): [EXTERNAL_TOOLS_AND_COSTS.m
 | Item | Status |
 |------|--------|
 | App Check Enforcement | **Done** |
-| Secrets green (Secret Manager → Cloud Run) | **Done** (gold path 10/10) |
+| Secrets green (one combined secret in Secret Manager → Cloud Run) | **Done** (gold path 10/10) |
 | `STRICT_PROD_HARDENING=true` | **Done** |
-| External uptime (UptimeRobot → `/api/uptime`) | **In progress** — clock started 2026-11-28; **22 of 30 days** elapsed as of 2026-12-19 evening PT. Live `/api/uptime` was ok. Confirm the UptimeRobot history stayed green. |
+| External uptime (UptimeRobot → `/api/uptime`) | **In progress** — clock started 2026-11-28; **22 of 30 days** elapsed as of 2026-12-20 evening PT. Live `/api/uptime` was ok. Confirm the UptimeRobot history stayed green. |
 | Deploy rules + indexes | **Done** (manual + automated on `main` via #56) |
-| CI/CD | **Degraded this month** — GitHub Actions minutes are exhausted, so jobs exit before a runner starts. Use `npm run ci:local` and `npm run ci:local -- --deploy-only` until minutes reset. [CI.md](./CI.md) |
-| v1.7.3 production deploy | **Pending** — `main` has the hardening; live health still reports v1.7.2 |
+| CI/CD | **On** — GitHub Actions runs on every pull request; merging to `main` needs the owner's approval and then deploys. [CI.md](./CI.md) |
 
 ---
 
 ## 📝 Residual (not blockers)
 
 1. UptimeRobot has passed **20+ days**. Keep it green through **2026-12-28**, then confirm the dashboard history before raising the score.
-2. Deploy v1.7.3 with `npm run ci:local -- --deploy-only` while GitHub Actions minutes are exhausted. After deploy, `/api/health` should report `1.7.3` and `/.env` should return 404.
+2. The site is close to its download-size limits (9.18 of 9.5 MiB in total, 0.52 of 0.55 MiB for Tamil). Make it smaller before adding much more.
 3. Optionally enable `CSP_STRICT_STYLES=true` after Report-Only is quiet.  
 4. Spot-check Live Call + Owner Chat filters after each deploy.  
 5. **Translations are machine-drafted**: have native speakers review each language (or untick it in Site Controls). LinkedIn recommendations are translated too, so check those wordings with care. Architecture diagrams and the ATS text export stay English.  
 6. Web Vitals and engagement start at zero on deploy; give them a week of traffic before drawing conclusions.  
-7. Next feature gaps: 2.6 MB main bundle (code-split), projects / case studies.
-8. Open security follow-ups from the 2026-12-19 review, none of which blocked the live gold path: confirm the Firebase web API key is domain-restricted (an older copy remains in git history), keep the raw Cloud Run URL unpublished until v1.7.3 is live, and treat public `/api/health` detail as intentional status rather than a secret leak.
+7. Next feature gaps: 2.8 MB main bundle (code-split), projects / case studies.
+8. From the 2026-12-19 security review: the live Firebase web key is limited to the site's own addresses, and the public repository starts from one clean commit, so older keys are not in its history. Treat public `/api/health` detail as intentional status rather than a secret leak.
 
 Honest ceiling without theater: **~98 today**, with 22 of 30 uptime days elapsed. **~99** after the month of clean uptime is confirmed, translations are reviewed, and a case-study section exists.

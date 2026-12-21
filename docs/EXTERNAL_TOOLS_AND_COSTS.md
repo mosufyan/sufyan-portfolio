@@ -106,7 +106,7 @@ flowchart TB
 | 12 | **Groq Whisper** | Optional voice-agent speech-to-text (`GROQ_API_KEY`) | Optional (voice) | Yes (Free plan rate limits) |
 | 13 | **ElevenLabs TTS** | Optional cloud voice replies (`ELEVENLABS_API_KEY`); browser TTS fallback | Optional (voice) | Yes (Free ~10k credits/mo) |
 | 14 | **GitHub Actions** | Separate PR checks (SemVer, typecheck, tests, coverage, CSP, bundle size, rules, SAST, Docker/Trivy) + deploy Firestore rules/indexes + Cloud Run on `main` — [CI.md](./CI.md) | Yes | Yes (public repos generous) |
-| 15 | **Artifact Registry / Cloud Build** | Used by Docker image push / Cloud Run deploy from Actions | Yes (with CD) | Small free/low cost |
+| 15 | **Artifact Registry / Cloud Build** | Used by Docker image push / Cloud Run deploy from Actions; old images are deleted after each deploy, and one combined secret keeps Secret Manager to one stored version | Yes (with CD) | Small free/low cost |
 | 16 | **Sentry** | Server error reporting (`SENTRY_DSN`) | Recommended (gold path) | Yes (Free developer tier) |
 | 17 | **Slack** | Urgent/warning owner alerts (`SLACK_ALERT_WEBHOOK_URL`) | Recommended (gold path) | Workspace plan (webhook free) |
 | 18 | **UptimeRobot** | External HTTP monitor on `GET /api/uptime` (5‑min checks, email on down) | Recommended (ops proof) | Yes (Free: 50 monitors) |
@@ -293,7 +293,7 @@ flowchart LR
 | Controls | Owner Profile caps (`chatMaxLlmPerVisitor`) + `CHAT_LLM_TIMEOUT_MS` |
 | If unset / fails | Claude answers when configured; otherwise the grounded answer, **no charge** |
 
-**Upgrade / control:** Keep `enableChatLlm` off until needed. Set low per-visitor LLM caps. Monitor spend in the xAI / Grok console. Wire secrets: `./scripts/wire-chat-llm-secrets.sh`.
+**Upgrade / control:** Keep `enableChatLlm` off until needed. Set low per-visitor LLM caps. Monitor spend in the xAI / Grok console. Change the live key: `node scripts/site-settings.mjs set GROK_API_KEY`.
 
 #### Claude (Anthropic) backup
 
@@ -343,7 +343,7 @@ flowchart LR
 
 | Repo visibility | Typical cost |
 |-----------------|--------------|
-| Public | Free Actions minutes for standard CI/CD |
+| Public (this repo, since 2026-12-20) | Free on GitHub's standard runners |
 | Private | Included minutes then pay-as-you-go |
 
 **Workflow (`.github/workflows/ci.yml`) — each row is its own check:**
@@ -355,13 +355,13 @@ flowchart LR
 | npm audit | Production deps, high+ |
 | Production build | Uploads `dist` for downstream smokes |
 | CSP headers smoke | Asserts prod CSP includes `wss://api.x.ai` + core headers |
-| Bundle size | JS asset budgets (~6.5 MiB total / ~3.0 MiB largest) |
+| Bundle size | JS asset budgets (~9.5 MiB total / ~3.0 MiB largest / ~0.55 MiB per language) |
 | Firestore rules tests | Java + Firebase emulator |
 | Gitleaks / Bandit / Semgrep / CodeQL | Secret + SAST |
 | Docker build → Trivy | Image artifact then CRITICAL/HIGH scan |
-| Deploy Firestore + Cloud Run | **`main` only** — WIF → `firebase deploy` rules/indexes → image deploy + smoke + GitHub Release |
+| Deploy Firestore + Cloud Run | **`main` only** — WIF → `firebase deploy` rules/indexes → image deploy + smoke + GitHub Release + old-image clean-up |
 
-One-time GCP setup: `./scripts/setup-github-actions-deploy.sh` (deploy SA + WIF + `firebaserules.admin` / `datastore.indexAdmin`). GitHub secrets: `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`.
+One-time GCP setup: `./scripts/setup-github-actions-deploy.sh` (deploy SA + WIF + `firebaserules.admin` / `datastore.indexAdmin`). GitHub secrets: `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `VITE_FIREBASE_API_KEY`, `VITE_TURNSTILE_SITE_KEY`, `VITE_RECAPTCHA_SITE_KEY`.
 
 ---
 
@@ -391,7 +391,7 @@ One-time GCP setup: `./scripts/setup-github-actions-deploy.sh` (deploy SA + WIF 
 | **Sentry** | Yes (developer) | `SENTRY_DSN` — server exceptions |
 | **Slack** | Incoming webhook | `SLACK_ALERT_WEBHOOK_URL` — urgent/warning owner alerts |
 
-Wired via Secret Manager → Cloud Run (`./scripts/wire-observability-secrets.sh`).
+Both live in the combined secret `portfolio-secrets` (`node scripts/site-settings.mjs set NAME`).
 
 ---
 

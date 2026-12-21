@@ -366,11 +366,11 @@ Next: owner sign-in. The code is done (Google through Firebase, then Face ID). I
 - Simulator journeys on this code: 28 of 29 passed. `testCvAnalyticsBlocksAVisitor` failed while the Mac was overloaded; its test now waits for the button. Rerun pending.
 - Repo move under way: do not push `feat/ios-app` (old history). Reapply on a new branch from the new main afterwards.
 - Left with the owner: as in checkpoint 10. Left here: rerun that journey, measure game speed after the touch change.
-- Repo move finished (20 December 2026, evening): the new private `mosufyan/sufyan-portfolio` starts from one clean commit; this folder's origin is now `sufyan-portfolio-archive`. When the owner asks to commit, move this work as a patch into a fresh clone of the new repo. Never push this branch there or add the new repo as a remote here.
+- Repo move finished (20 December 2026, evening): `mosufyan/sufyan-portfolio` starts from one clean commit and has since been made public. The folders from before the move hold private history, so never push from them.
 
 ### Checkpoint 12 (20 December 2026, about 7:45 pm)
 
 - The app is on main in the new repo (pull request 3). Work on it in a fresh clone from now on, not in the old `sufyan-portfolio-ios` folder.
 - The app's requests now fit the tightened database rules: content lists ask for `deleted == false`, scheduled posts carry every condition of the rule, and announcements use the website's new order. Checked against the new rules in the emulator: the old requests are refused, the new ones accepted.
-- Install this version on every phone before deploying the new `firestore.rules`.
-- Tests: 37 logic tests pass. Still to run: the website tests on the combined main, `testCvAnalyticsBlocksAVisitor`, and the game speed check.
+- Install this version on every phone before deploying the new `firestore.rules`. Done: the rules went live with website v1.12.2 on 20 December 2026.
+- Tests: 37 logic tests pass. The website tests passed on the combined main (v1.12.2). Still to run: `testCvAnalyticsBlocksAVisitor`, and the game speed check.

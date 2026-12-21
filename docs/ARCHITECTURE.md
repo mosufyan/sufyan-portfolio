@@ -1,6 +1,6 @@
 # 🗺️ Portfolio Architecture
 
-Living documentation for the Mohammed Sufyan portfolio (v1.12.3) — React/Vite client in 8 languages, Express API, Firebase Auth/Firestore, Portfolio CMS, festive themes, role-fit matcher (OTP gated), Engineering Arcade, arcade site records, case-study deep dives (OTP gated), real-user insights, SEO pre-render, owner backup, and owner governance.
+Living documentation for the Mohammed Sufyan portfolio (v1.12.4) — React/Vite client in 8 languages, Express API, Firebase Auth/Firestore, Portfolio CMS, festive themes, role-fit matcher (OTP gated), Engineering Arcade, arcade site records, case-study deep dives (OTP gated), real-user insights, SEO pre-render, owner backup, and owner governance.
 
 Related: [SECURITY.md](./SECURITY.md) · [SECURITY_CONFIGURATION.md](./SECURITY_CONFIGURATION.md) · [EXTERNAL_TOOLS_AND_COSTS.md](./EXTERNAL_TOOLS_AND_COSTS.md) · [PORTFOLIO_ASSESSMENT.md](./PORTFOLIO_ASSESSMENT.md) · [CI.md](./CI.md) · [README](../README.md)
 
@@ -367,8 +367,10 @@ Reuses `VoiceTransport` (`src/utils/voiceTransport.ts`) with owner-specific endp
 flowchart TD
   Q[Firestore query] --> Own{Caller is admin?}
   Own -->|yes| All[orderBy createdAt<br/>all statuses]
-  Own -->|no| Pub["where status == published<br/>orderBy createdAt"]
-  Pub --> Rules[Rules: list only published]
+  Own -->|no| Pub["status == published<br/>orderBy createdAt"]
+  Own -->|no| Due["status == scheduled<br/>publish time has passed"]
+  Pub --> Rules["Rules: list only published<br/>or scheduled and due"]
+  Due --> Rules
   All --> RulesAdmin[Rules: isAdmin]
   classDef visitor fill:#312e81,stroke:#818cf8,stroke-width:2px,color:#eef2ff
   classDef client fill:#134e4a,stroke:#2dd4bf,stroke-width:2px,color:#f0fdfa
@@ -380,11 +382,13 @@ flowchart TD
   classDef gate fill:#9f1239,stroke:#fda4af,stroke-width:2px,color:#fff1f2
   class Q data
   class Own,RulesAdmin visitor
-  class All,Pub obs
+  class All,Pub,Due obs
   class Rules app
 ```
 
-Composite index: `announcements` — `status` ASC + `createdAt` DESC (`firestore.indexes.json`).
+Visitors run both queries (`src/utils/announcementQueries.ts`). Rules are not filters, so each query must carry every condition the rule checks; the scheduled one also asks for a minute earlier than the visitor's clock, in case it runs fast. Drafts and posts not yet due stay admin-only.
+
+Composite indexes: `announcements` — `status` ASC + `createdAt` DESC, and `status` ASC + `scheduledAtMs` DESC (`firestore.indexes.json`).
 
 ---
 
@@ -681,7 +685,9 @@ The visitor site is available in en-US, en-GB, hi-IN, te-IN, kn-IN, ta-IN, ur-IN
 | `server/llm/` | Grok and Claude clients, failover, provider health, owner settings endpoints |
 | `.github/workflows/ci.yml` | Separate PR checks (SemVer, typecheck, tests, coverage, CSP, bundle size, rules, SAST, Docker/Trivy); `main`: deploy Cloud Run — see [CI.md](./CI.md) |
 | `scripts/ci-bundle-size.mjs` | JS budget (~9.5 MiB total / ~3.0 MiB largest; Mermaid v12 and arcade lazy chunks) |
-| `scripts/wire-chat-llm-secrets.sh` | Upsert Grok/Claude/Vector secrets → Secret Manager + Cloud Run |
+| `server/secretBundle.ts` | Spreads the one combined secret (`APP_SECRETS`) into the environment at startup |
+| `scripts/site-settings.mjs` | Change values in the combined secret `portfolio-secrets` |
+| `scripts/cleanup-images.mjs` | Delete old Cloud Run images after a deploy; keeps the 3 newest and the live one |
 | `scripts/setup-github-actions-deploy.sh` | One-time WIF + deploy SA for GitHub → Cloud Run |
 | `server/chatSessions.ts` | Live session store + disk + Redis hot cache + Firestore `owner_metrics/chat_cache` |
 | `server/ownerDurableState.ts` | Merge/sanitize helpers for durable pageviews / OG / engagement / chat snapshots |
@@ -804,8 +810,8 @@ Each item below is a **separate GitHub Actions check** (`.github/workflows/ci.ym
 | **Code Guard (CodeQL)** | PR + `main` | CodeQL analyze |
 | **Docker build** | After gates | Local image (no push) |
 | **Trivy scan** | After Docker | CRITICAL/HIGH image vulns |
-| **Deploy Cloud Run** | `main` push only | WIF → Firestore rules/indexes deploy → Cloud Run image + smoke + GitHub Release |
+| **Deploy Cloud Run** | `main` push only | WIF → Firestore rules/indexes deploy → Cloud Run image + smoke + GitHub Release + old-image clean-up |
 
-Auth: GitHub secrets `GCP_WORKLOAD_IDENTITY_PROVIDER` + `GCP_SERVICE_ACCOUNT`; vars `GCP_PROJECT` / `GCP_REGION` / `CLOUD_RUN_SERVICE`. Deploy SA also holds `roles/firebaserules.admin` + `roles/datastore.indexAdmin` for rules/indexes deploy.
+Auth: GitHub secrets `GCP_WORKLOAD_IDENTITY_PROVIDER` + `GCP_SERVICE_ACCOUNT`; vars `GCP_PROJECT` / `GCP_REGION` / `CLOUD_RUN_SERVICE`. Deploy SA also holds `roles/firebaserules.admin` + `roles/datastore.indexAdmin` for rules/indexes deploy, and `roles/artifactregistry.repoAdmin` on the image store for the clean-up. `main` accepts only pull requests approved by the owner.
 
-Maturity scores: [PORTFOLIO_ASSESSMENT.md](./PORTFOLIO_ASSESSMENT.md) — Security ~98 · Observability ~99 · Feature polish ~99 · Overall ~98. Reassessed 2026-12-19 evening PT: 22 of 30 uptime days elapsed; scores unchanged.
+Maturity scores: [PORTFOLIO_ASSESSMENT.md](./PORTFOLIO_ASSESSMENT.md) — Security ~98 · Observability ~99 · Feature polish ~99 · Overall ~98. Updated 2026-12-20 evening PT: 22 of 30 uptime days elapsed; scores unchanged.

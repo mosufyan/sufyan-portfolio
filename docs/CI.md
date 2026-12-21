@@ -23,6 +23,7 @@ flowchart LR
     J[Deploy Cloud Run]
     J --> K[Post-deploy smoke]
     K --> L[GitHub Release tag]
+    L --> M[Delete old images]
   end
   B --> H
   G --> H
@@ -40,7 +41,7 @@ flowchart LR
   class B ai
   class D edge
   class F data
-  class G,I,J,K,L gate
+  class G,I,J,K,L,M gate
 ```
 
 ---
@@ -50,9 +51,13 @@ flowchart LR
 | Event | What runs |
 |-------|-----------|
 | **Pull request → `main`** | All checks except Deploy |
-| **Push / merge → `main`** | Same checks (SemVer skipped) + **Firestore rules/indexes deploy** + **Deploy Cloud Run** + release tag |
+| **Push / merge → `main`** | Same checks (SemVer skipped) + **Firestore rules/indexes deploy** + **Deploy Cloud Run** + release tag + old-image clean-up |
 
 Concurrency: one run per branch/ref; newer PR pushes cancel in-progress runs.
+
+### Who can merge
+
+`main` only accepts pull requests, and each one needs the owner's approval (ruleset **Owner approval before main**). Force pushes and deleting `main` are blocked. GitHub does not let anyone approve their own pull request, so for one opened from the owner's account the owner ticks the bypass option on the pull request page. Checks are not a merge requirement in GitHub, so wait for them to be green; a failed check on `main` still stops the deploy. Workflows from outside contributors wait for the owner's approval, and merged branches are deleted.
 
 ---
 
@@ -118,7 +123,7 @@ Concurrency: one run per branch/ref; newer PR pushes cancel in-progress runs.
 
 ### Gitleaks (secrets)
 - **Significance:** Stops accidental commit of API keys/tokens.
-- **How:** Working-tree `gitleaks detect --no-git` with `.gitleaks.toml` (avoids permanent red from rotated historical secrets).
+- **How:** Working-tree `gitleaks detect --no-git` with `.gitleaks.toml`. One exception: the field name `isVpnSuspected` in the iPhone app's sample data looks like a LinkedIn client id. GitHub's own secret scanning and push protection are also on.
 
 ### Bandit check
 - **Significance:** Python SAST if any tracked `.py` exists (no-op skip when none).
@@ -126,11 +131,11 @@ Concurrency: one run per branch/ref; newer PR pushes cancel in-progress runs.
 
 ### Semgrep
 - **Significance:** JS/TS security patterns (injection, unsafe APIs, etc.).
-- **How:** `semgrep` with `p/javascript`, `p/typescript`, `p/security-audit`.
+- **How:** `semgrep` with `p/javascript`, `p/typescript`, `p/security-audit`. Reviewed lines carry a `nosemgrep` comment that names the rule and says why.
 
 ### Code Guard check (CodeQL)
 - **Significance:** Deeper semantic vulnerability analysis for JS/TS.
-- **How:** `github/codeql-action` init → autobuild → analyze (config under `.github/codeql/`). Analysis always runs; SARIF upload to GitHub Code Scanning is best-effort (`continue-on-error`) so private repos without Code Scanning / GHAS enabled do not fail the PR gate on a 403 upload.
+- **How:** `github/codeql-action` init → autobuild → analyze (config under `.github/codeql/`). Analysis always runs; SARIF upload to GitHub Code Scanning is best-effort (`continue-on-error`), so an upload problem does not fail the check.
 
 ### Docker build
 - **Significance:** Proves the Cloud Run image builds (multi-stage Node slim).
@@ -166,9 +171,9 @@ npm run test:e2e:arcade     # every arcade game × 5 viewports × light / dark �
 
 Pre-commit (Husky): Gitleaks + typecheck (+ rules lint when `*.rules` staged).
 
-### All of it in one command (no GitHub Actions minutes needed)
+### All of it in one command
 
-> **Temporary fallback.** GitHub Actions stays the real gate and deploy path. Use this only while the monthly Actions minutes are used up; it is not part of the documented architecture.
+> **Fallback.** GitHub Actions is the real gate and deploy path. Use the deploy options only when GitHub is unavailable, and never while a CI deploy is running.
 
 ```bash
 npm run ci:local                     # every job above + gitleaks, bandit, semgrep, docker, trivy (when installed)
@@ -191,7 +196,7 @@ Checks run with a clean environment like GitHub Actions; only the deploy steps r
 
 One-time GCP WIF setup: `./scripts/setup-github-actions-deploy.sh`.
 
-**Runtime secrets** live in one Secret Manager entry, `portfolio-secrets`, because Google bills per stored version. `server/secretBundle.ts` spreads it into the environment at startup; until the switch is made, the separate secrets keep working. `node scripts/site-settings.mjs plan | combine | switch` makes the switch, staging it with no visitors first. Afterwards, change values with `node scripts/site-settings.mjs set NAME`, not the `wire-*-secrets.sh` scripts.
+**Runtime secrets** live in one Secret Manager entry, `portfolio-secrets`, because Google bills per stored version. Cloud Run passes it in as `APP_SECRETS`, and `server/secretBundle.ts` spreads it into the environment at startup. The live site has used it since 2026-12-20. Change a value with `node scripts/site-settings.mjs set NAME` (it reads the new value from the environment variable of the same name). Do not use the `wire-*-secrets.sh` scripts: they create separate secrets, and the combined one wins over them. CI never reads or changes these values.
 
 ---
 

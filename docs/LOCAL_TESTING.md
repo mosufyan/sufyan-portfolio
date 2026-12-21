@@ -7,8 +7,8 @@ flowchart LR
   Dev["🚀 npm run dev"] --> Unit["🧪 Vitest<br/>npm test"]
   Unit --> Rules["🛡️ Rules emulator<br/>npm run test:rules"]
   Rules --> E2E["🖥️ Playwright + axe<br/>phone · tablet · desktop"]
-  E2E --> CI["🚦 npm run ci:local"]
-  CI --> Ship["⚙️ --deploy-only<br/>Cloud Run"]
+  E2E --> CI["🚦 Pull request<br/>GitHub checks"]
+  CI --> Ship["⚙️ Merge to main<br/>deploys Cloud Run"]
   class Dev visitor
   class Unit,E2E client
   class Rules edge
@@ -31,7 +31,7 @@ npm install
 npm run dev            # http://localhost:3000 (uses your .env)
 ```
 
-> ⚠️ `npm run dev` talks to the **production** Firebase project from your `.env`. Until the new `firestore.rules` are deployed, **Save** in Owner Console → Site Controls is rejected, because the rules don't allow the new booking and site-language fields yet. Use the preview page (step 2) to see Book a Call without saving anything.
+> ⚠️ `npm run dev` talks to the **production** Firebase project from your `.env`. **Save** in Owner Console → Site Controls changes the live site. Use the preview page (step 2) to see Book a Call without saving anything.
 
 Production-like run (what CI and E2E use):
 
@@ -54,7 +54,7 @@ npm start              # http://localhost:3000, NODE_ENV=production
 
 **Code gate:** add `?gate=1` to the preview address. The card then opens the email-code check first and shows the scheduling link only after verification. The owner switch is **Require OTP for Book a Call** (on by default).
 
-**Real flow (after rules are deployed):** Owner Console → **Site Controls** → **Visitor Feature Switches** → turn on **Book a Call** → paste a link such as `https://cal.com/<you>/30min` into **Booking Link** → **Save & Sync**. On the public site:
+**Real flow:** Owner Console → **Site Controls** → **Visitor Feature Switches** → turn on **Book a Call** → paste a link such as `https://cal.com/<you>/30min` into **Booking Link** → **Save & Sync**. On the public site:
 - Contact shows the card, and ⌘K / Ctrl+K → `book` shows the action.
 - Each click adds to **Owner Console → Profile/KPIs → Book a call clicks**.
 - Links that aren't https on an allowed scheduler (Cal.com, Calendly, Google Calendar, Zcal, SavvyCal, TidyCal, Outlook) are refused on save.
@@ -81,9 +81,9 @@ The whole visitor site (sections, roles and bullets, recommendations, dialogs, C
 | Shared link | <http://localhost:3000/?lang=ar-SA> opens in Arabic for that visit only |
 | Right-to-left | Arabic / Urdu mirror the layout (`<html dir="rtl">`); names that stay English read left-to-right inside it |
 | First visit | With no saved choice, the browser language is used if enabled (Chrome → Settings → Languages, move Hindi to the top, reload) |
-| Owner control | Owner Console → **Site Controls** → **Site languages**: tick / untick languages, **Save & Sync** (needs the new rules deployed). English (US) is always on; with only English on, the menu disappears |
+| Owner control | Owner Console → **Site Controls** → **Site languages**: tick / untick languages, **Save & Sync**. English (US) is always on; with only English on, the menu disappears |
 | Dialogs | In Hindi or Arabic open the Digital Card, CV Studio (`/?cv=full`), Ctrl/⌘+K palette and chat: all text follows the language |
-| CMS text | Owner Console → **Site Controls** → **Site translations**: shows how much of your current text each language covers, translates what is missing with AI, and lets you search and correct any text. Needs the new rules deployed and Firebase Admin on the server |
+| CMS text | Owner Console → **Site Controls** → **Site translations**: shows how much of your current text each language covers, translates what is missing with AI, and lets you search and correct any text. Needs Firebase Admin on the server |
 
 **Changing site text in code:** run `npm run i18n:extract` (CI fails if you forget), then `npm run i18n:en-gb` for British spelling and `npm run i18n:translate` (needs `GROK_API_KEY`) or edit `src/i18n/dictionaries/<language>.json` by hand. Until a text is translated it shows in English.
 
@@ -133,4 +133,4 @@ npx playwright test --ui     # same, interactive
 
 E2E runs hermetically. The server starts without secrets (`e2e/.env.e2e`) and the browser blocks every non-local host.
 
-All CI checks in one go (also the temporary deploy path while GitHub Actions minutes are used up): `npm run ci:local` — see [CI.md](./CI.md).
+All CI checks in one go: `npm run ci:local`. Merging an approved pull request to `main` deploys the site; `ci:local` can deploy too, but only as a fallback when GitHub is unavailable. See [CI.md](./CI.md).
