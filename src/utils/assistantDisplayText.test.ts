@@ -31,7 +31,7 @@ describe('assistantDisplayText', () => {
       }
     );
     expect(out).toContain('sufyan.net@gmail.com');
-    expect(out).toMatch(/linkedin\.com\/in\/mohammed-sufyan/i);
+    expect(out).toContain('https://www.linkedin.com/in/mohammed-sufyan');
   });
 
   it('prepareAssistantDisplayText keeps proper nouns like Cisco', () => {
@@ -59,12 +59,30 @@ describe('contact details in every language', () => {
     const out = show(text);
     expect(out).toContain(contacts.email);
     expect(out.split(contacts.linkedin)).toHaveLength(2);
-    expect(out.replace(contacts.linkedin, '')).not.toMatch(/linkedin\.com/i);
+    expect(out.replace(contacts.linkedin, '').toLowerCase()).not.toContain('linkedin.com');
   });
 
   it('leaves other people’s profiles and addresses alone', () => {
     const text = 'See https://www.linkedin.com/in/alex-medovar or alex@example.com on LinkedIn.';
     expect(show(text)).toBe(text);
+  });
+
+  it('does not turn a look-alike site into the owner\u2019s profile', () => {
+    for (const text of ['See https://linkedin.com.example.org/login', 'See https://my-linkedin.com/in/x']) {
+      expect(show(text)).toBe(text);
+    }
+  });
+
+  it('stays fast on text made to slow it down', () => {
+    for (const text of [`a${'-dot'.repeat(23)} !`, `a${' dot b'.repeat(2000)} !`, `linkedin.com/${'-slash'.repeat(2000)}!`]) {
+      const started = performance.now();
+      show(text);
+      expect(performance.now() - started).toBeLessThan(400);
+    }
+  });
+
+  it('keeps words that contain "dot" whole', () => {
+    expect(restoreSpokenEmail('anecdotes dot team at example dot com')).toBe('anecdotes.team@example.com');
   });
 
   it('reads mainly Urdu or Arabic text right to left', () => {

@@ -50,8 +50,8 @@ function parseLocale(value: unknown): SiteLocaleId | null {
 }
 
 const entryKey = (source: string) => crypto.createHash('sha256').update(source).digest('hex').slice(0, 20);
-const toEntries = (pairs: Record<string, string>) =>
-  Object.fromEntries(Object.entries(pairs).map(([s, t]) => [entryKey(s), { s, t }]));
+const toEntries = (pairs: [source: string, translation: string][]) =>
+  Object.fromEntries(pairs.map(([s, t]) => [entryKey(s), { s, t }]));
 
 /** A translation may drop a slot (an English plural "s") but must not invent one. */
 function placeholdersOk(source: string, translation: string): boolean {
@@ -149,7 +149,7 @@ export function createSiteTranslationHandlers(deps: SiteTranslationHandlerDeps) 
           res.status(400).json({ error: 'Use only the {0}-style placeholders that the English text has.' });
           return;
         }
-        if (!(await store.save(locale, toEntries({ [source]: translation })))) {
+        if (!(await store.save(locale, toEntries([[source, translation]])))) {
           res.status(503).json({ error: 'Unable to save the translation. Please retry.' });
           return;
         }
@@ -201,7 +201,7 @@ export function createSiteTranslationHandlers(deps: SiteTranslationHandlerDeps) 
           res.status(502).json({ error: 'The AI reply was not usable. Please retry.' });
           return;
         }
-        if (!(await store.save(locale, toEntries(translations)))) {
+        if (!(await store.save(locale, toEntries(Object.entries(translations))))) {
           res.status(503).json({ error: 'Translated, but unable to save. Please retry.' });
           return;
         }

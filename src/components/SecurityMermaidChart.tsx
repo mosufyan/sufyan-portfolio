@@ -147,7 +147,7 @@ export default function SecurityMermaidChart({
     const render = async () => {
       setError(null);
       try {
-        const mermaid = (await import('mermaid')).default;
+        const [{ default: mermaid }, { default: DOMPurify }] = await Promise.all([import('mermaid'), import('dompurify')]);
         if (document.fonts?.ready) await document.fonts.ready;
         if (cancelled) return;
         const id = `sec-mermaid-${reactId}-${Date.now().toString(36)}`;
@@ -238,9 +238,13 @@ export default function SecurityMermaidChart({
           return mermaid.render(id, withThemeClasses(source, isLight));
         });
         if (cancelled || !containerRef.current) return;
-        // Mermaid runs with securityLevel: 'strict'. DOMPurify's SVG profile strips
-        // foreignObject/XHTML label nodes (empty colored boxes) — do not re-sanitize here.
-        containerRef.current.innerHTML = svg.replace(/<script[\s\S]*?<\/script>/gi, '');
+        // The same settings Mermaid's strict mode uses: DOMPurify's plain SVG profile would strip the
+        // foreignObject labels and leave empty colored boxes.
+        containerRef.current.innerHTML = DOMPurify.sanitize(svg, {
+          ADD_TAGS: ['foreignobject'],
+          ADD_ATTR: ['dominant-baseline'],
+          HTML_INTEGRATION_POINTS: { foreignobject: true },
+        });
         fitSvgToContainer(containerRef.current);
         const svgEl = containerRef.current.querySelector('svg');
         if (svgEl && minWidth) {

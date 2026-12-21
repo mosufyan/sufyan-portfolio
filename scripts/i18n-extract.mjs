@@ -26,7 +26,7 @@ function sourceFiles() {
   const out = [];
   const add = (dir, filter) => {
     for (const name of fs.readdirSync(path.join(ROOT, dir))) {
-      if (/\.test\.|\.d\.ts$/.test(name) || !/\.(tsx?|mjs)$/.test(name)) continue;
+      if (/(?:\.test\.|\.d\.ts$)/.test(name) || !/\.(tsx?|mjs)$/.test(name)) continue;
       if (filter && !filter(name)) continue;
       out.push(path.join(dir, name));
     }
