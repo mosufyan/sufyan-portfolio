@@ -4,7 +4,7 @@
  *   node scripts/cleanup-images.mjs            # list what would go (changes nothing)
  *   node scripts/cleanup-images.mjs --delete   # delete them
  *
- * Always keeps the newest images (KEEP_IMAGES, default 3) and every image the live service uses.
+ * Always keeps the newest images (KEEP_IMAGES, default 2: the live one and the one before it) and every image the live service uses.
  * Runs after a successful deploy and smoke test, locally and in GitHub Actions.
  */
 import { execFile } from 'node:child_process';
@@ -103,7 +103,7 @@ async function main() {
     return digest.split('@').pop();
   });
 
-  const plan = planCleanup(images, [...new Set(liveDigests)], Number(process.env.KEEP_IMAGES || 3), await readParts(images, region, path));
+  const plan = planCleanup(images, [...new Set(liveDigests)], Number(process.env.KEEP_IMAGES || 2), await readParts(images, region, path));
   for (const { version, createTime } of plan.keep) {
     console.log(`keep ${version.slice(7, 19)} ${createTime.slice(0, 16)}${liveDigests.includes(version) ? ' (live)' : ''}`);
   }

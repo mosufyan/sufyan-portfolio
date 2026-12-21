@@ -687,7 +687,7 @@ The visitor site is available in en-US, en-GB, hi-IN, te-IN, kn-IN, ta-IN, ur-IN
 | `scripts/ci-bundle-size.mjs` | JS budget (~9.5 MiB total / ~3.0 MiB largest; Mermaid v12 and arcade lazy chunks) |
 | `server/secretBundle.ts` | Spreads the one combined secret (`APP_SECRETS`) into the environment at startup |
 | `scripts/site-settings.mjs` | Change values in the combined secret `portfolio-secrets` |
-| `scripts/cleanup-images.mjs` | Delete old Cloud Run images after a deploy; keeps the 3 newest and the live one |
+| `scripts/cleanup-images.mjs` | Delete old Cloud Run images after a deploy; keeps the 2 newest and the live one |
 | `scripts/setup-github-actions-deploy.sh` | One-time WIF + deploy SA for GitHub → Cloud Run |
 | `server/chatSessions.ts` | Live session store + disk + Redis hot cache + Firestore `owner_metrics/chat_cache` |
 | `server/ownerDurableState.ts` | Merge/sanitize helpers for durable pageviews / OG / engagement / chat snapshots |

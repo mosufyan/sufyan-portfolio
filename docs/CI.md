@@ -148,7 +148,7 @@ Concurrency: one run per branch/ref; newer PR pushes cancel in-progress runs.
 ### Deploy Cloud Run + Firestore (`main` only)
 - **Significance:** Production delivery after all gates.
 - **How:** Workload Identity → **`firebase deploy --only firestore:rules,firestore:indexes`** (ADC; no Firebase CI token) → build/push Artifact Registry image → `gcloud run deploy` → smoke `/api/uptime`, `/api/health`, `/api/status`, `/api/chat/status` + SPA Firebase `apiKey` bake check → create `v*` tag + GitHub Release if missing.
-- **Old images:** after the smoke test and release tag, `scripts/cleanup-images.mjs --delete` removes old images. It keeps the 3 newest releases (`KEEP_IMAGES`) and whatever the live service uses, and a failure is only a warning. `npm run ci:local -- --deploy` does the same. Run the script without `--delete` to preview. The deploy SA needs `roles/artifactregistry.repoAdmin` on the image store.
+- **Old images:** after the smoke test and release tag, `scripts/cleanup-images.mjs --delete` removes old images. It keeps the 2 newest releases (`KEEP_IMAGES`), the live one and the one to go back to, and whatever the live service uses, and a failure is only a warning. `npm run ci:local -- --deploy` does the same. Run the script without `--delete` to preview. The deploy SA needs `roles/artifactregistry.repoAdmin` on the image store.
 - **IAM:** deploy SA has `roles/firebaserules.admin` + `roles/datastore.indexAdmin` + `roles/serviceusage.serviceUsageViewer` + `roles/serviceusage.serviceUsageConsumer` (firebase-tools checks API enablement via Service Usage; granted; also in `scripts/setup-github-actions-deploy.sh` for new setups).
 
 ---
