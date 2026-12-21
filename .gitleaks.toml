@@ -19,3 +19,13 @@ regexes = [
   '''0x\.\.\.''',
   '''AIza[0-9A-Za-z\-_]{0,10}\.\.\.''',
 ]
+
+# Sample data in the iPhone app has "referrer": "linkedin.com" next to the field name
+# "isVpnSuspected", which is 14 characters long and so looks like a LinkedIn client id.
+[[rules]]
+id = "linkedin-client-id"
+[[rules.allowlists]]
+description = "Field name in the iPhone app's sample messages"
+condition = "AND"
+paths = ['''^ios/App/Owner/OwnerStore\.swift$|/ios/App/Owner/OwnerStore\.swift$''']
+regexes = ['''^isVpnSuspected$''']
