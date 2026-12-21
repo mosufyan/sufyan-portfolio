@@ -3,9 +3,9 @@
 Honest maturity review of **mohammedsufyan.com** after gold-path closure **and** production ops wiring.  
 Related: [SECURITY.md](./SECURITY.md) · [SECURITY_CONFIGURATION.md](./SECURITY_CONFIGURATION.md) · [EXTERNAL_TOOLS_AND_COSTS.md](./EXTERNAL_TOOLS_AND_COSTS.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [CI.md](./CI.md)
 
-**Reassessment date:** 2026-12-20 evening (PT), for v1.12.2 — live site, headers, public endpoints, packages and GitHub's code scan checked again. Since the last review: v1.8 to v1.12 (arcade insights and records, branded emails, more festive themes, rich arcade graphics), tighter list rules for visitors, one combined secret, a public repository with clean history, CI on GitHub again, and the iPhone app.
+**Reassessment date:** 2026-12-20 evening (PT), for v1.12.2, and updated the same night after v1.12.5 went live. Live site, headers, public endpoints, packages and GitHub's code scan were checked again. Since the last review: v1.8 to v1.12 (arcade insights and records, branded emails, more festive themes, rich arcade graphics), tighter list rules for visitors, one combined secret, a public repository with clean history, CI on GitHub again, and the iPhone app.
 
-> Scores below are the current written assessment. Live production proof is from v1.12.2.
+> Scores below are the current written assessment. Live production proof is from v1.12.5, the first version GitHub Actions deployed on its own from this repository.
 
 ---
 
@@ -13,12 +13,12 @@ Related: [SECURITY.md](./SECURITY.md) · [SECURITY_CONFIGURATION.md](./SECURITY_
 
 | Goal | Realistic target | Where you are today |
 |------|------------------|---------------------|
-| Security | Defense-in-depth, no known high-severity gold-path gaps | **~96/100** (was 98. Making the repository public made GitHub's CodeQL results visible for the first time: 16 open warnings to review and close. Everything checked on the live site held up: readiness 10/10, no package advisories, no leaked secrets, private paths return 404) |
+| Security | Defense-in-depth, no known high-severity gold-path gaps | **~98/100** (was 96 earlier the same evening, when GitHub's CodeQL results became visible for the first time with 16 open warnings. 15 are fixed and one was tested and closed as a false alarm, so none are open. Readiness 10/10, no package advisories, no leaked secrets, private paths return 404) |
 | Observability | Product telemetry + SRE hooks | **~99/100** (was 98: the listed gap — real-user Core Web Vitals — is closed, by device, plus section dwell time, scroll depth, skill-filter demand and role-fit runs, all readable by the Owner Assistant) |
 | Product polish | Recruiter-ready + control map | **~98/100** (was 99. The arcade graphics and the iPhone app add polish, but the main script is heavy at about 845 KB compressed, and translations are not reviewed yet. Earlier: "Does he fit your role?" job-description matcher, crawler-readable page + rich JSON-LD + hreflang, owner backup / restore, larger owner-assistant call view) |
-| **Overall** | World-class personal security portfolio | **~97/100** (was 98, because of the open code-scan warnings and the page weight) |
+| **Overall** | World-class personal security portfolio | **~98/100** (was 97 earlier the same evening, before the code-scan warnings were closed) |
 
-Live proof (2026-12-20, evening PT): production `/api/health` gold path **10/10**, `productionReady: true`, version **v1.12.2**, and `/api/uptime` returned **ok**.
+Live proof (2026-12-20, evening PT): production `/api/health` gold path **10/10**, `productionReady: true`, version **v1.12.5**, and `/api/uptime` returned **ok**.
 
 **Uptime clock:** started **2026-11-28 3:56 AM PT**, when UptimeRobot was marked live. By the evening of 2026-12-20, **22 full days** had elapsed. Thirty consecutive days land on **2026-12-28 about 3:56 AM PT**. The public site and `/api/uptime` were healthy at this reassessment. The UptimeRobot dashboard was not readable from this review, so a clean 22-day green streak is the calendar progress, not a downloaded incident log.
 
@@ -27,7 +27,7 @@ Live proof (2026-12-20, evening PT): production `/api/health` gold path **10/10*
 1. Finish **~30 consecutive days** of UptimeRobot green (ends 2026-12-28). Confirm the dashboard stayed green across that window.
 2. Optional: `CSP_STRICT_STYLES=true` after `/api/csp-report` is quiet for style-src-elem/attr. Live status still reports `cspStrictStyles: false`.
 3. Translations reviewed by native speakers. The case-study section, also on this list before, is **done** and live with four case studies.
-4. Close the open CodeQL warnings and make the main script lighter.
+4. Make the main script lighter.
 
 ```mermaid
 %%{init: {'themeVariables': {'quadrant1Fill': '#064e3b', 'quadrant2Fill': '#4c1d95', 'quadrant3Fill': '#881337', 'quadrant4Fill': '#78350f', 'quadrant1TextFill': '#ecfdf5', 'quadrant2TextFill': '#f5f3ff', 'quadrant3TextFill': '#fff1f2', 'quadrant4TextFill': '#fffbeb', 'quadrantPointFill': '#fbbf24', 'quadrantPointTextFill': '#fbbf24'}}}%%
@@ -53,25 +53,27 @@ xychart-beta
   title "📊 Scorecard (axis zoomed to 90–100)"
   x-axis ["🛡️ Security", "🔭 Observability", "✨ Polish", "🎯 Hiring", "🏆 Overall"]
   y-axis "Score" 90 --> 100
-  bar [96, 99, 98, 98, 97]
+  bar [98, 99, 98, 98, 98]
 ```
 
 | Dimension | Score | Rationale |
 |-----------|------:|-----------|
-| **Security** | **96** (-2) | **2026-12-20:** first visible CodeQL results, 16 warnings open; visitors can no longer list drafts or removed items; `main` needs the owner's approval; secret scanning and push protection are on. **v1.4.0:** `POST /api/telemetry/insights` (JSON only, origin check, telemetry switch + incident mode, 30/window per IP, every field bounded and allow-listed, skill labels charset-checked, 60-key cap). `POST /api/role-fit` (owner switch, incident mode, 8/window per IP, Turnstile, job description passed to the model only as quoted data, reply schema-validated with a model-free fallback, nothing stored). Backup / restore primary-owner only (delegates 403), 2 MB body only for bearer-token requests, every item re-validated by the console's own planners, restore never deletes, audited. Crawler snapshot only for search / preview bots (AI crawlers excluded), `?lang=` allow-listed, JSON-LD `<`-escaped. `enableRoleFit` optional + boolean in `firestore.rules` (rules test). Earlier: production CSP was blocking the inline theme boot script (stale hash, light-theme flash): fixed + `themeBootScriptHash.test.ts`. Booking URL: https + scheduler allow-list in `firestore.rules`, client save and render. `siteLocalesEnabled` validated in rules. Security review of the change set: no findings ≥ 8/10 confidence. Prior gold path + Owner Assistant always-confirm writes, actor-bound pending claim, delegate read/write matrix, settings/alerts Firestore sync + `settings_updated` audits, PTT origin/IP gate before multipart |
+| **Security** | **98** (=) | **2026-12-20:** no open CodeQL warnings (15 fixed, one tested false alarm); Dependabot alerts are on; visitors can no longer list drafts or removed items; `main` needs the owner's approval; secret scanning and push protection are on. **v1.4.0:** `POST /api/telemetry/insights` (JSON only, origin check, telemetry switch + incident mode, 30/window per IP, every field bounded and allow-listed, skill labels charset-checked, 60-key cap). `POST /api/role-fit` (owner switch, incident mode, 8/window per IP, Turnstile, job description passed to the model only as quoted data, reply schema-validated with a model-free fallback, nothing stored). Backup / restore primary-owner only (delegates 403), 2 MB body only for bearer-token requests, every item re-validated by the console's own planners, restore never deletes, audited. Crawler snapshot only for search / preview bots (AI crawlers excluded), `?lang=` allow-listed, JSON-LD `<`-escaped. `enableRoleFit` optional + boolean in `firestore.rules` (rules test). Earlier: production CSP was blocking the inline theme boot script (stale hash, light-theme flash): fixed + `themeBootScriptHash.test.ts`. Booking URL: https + scheduler allow-list in `firestore.rules`, client save and render. `siteLocalesEnabled` validated in rules. Security review of the change set: no findings ≥ 8/10 confidence. Prior gold path + Owner Assistant always-confirm writes, actor-bound pending claim, delegate read/write matrix, settings/alerts Firestore sync + `settings_updated` audits, PTT origin/IP gate before multipart |
 | **Observability** | **99** (=) | **Real-user Web Vitals** (LCP, INP, CLS, FCP, TTFB; one sample per metric per page view; good / needs work / poor split and p75, phone vs desktop) and **engagement** (seconds and views per section, scroll depth 25–100 %, skill-filter demand, role-fit runs) as replica-mergeable counters in the durable telemetry. Owner dashboard + Owner Assistant `stats.get` `performance` / `engagement` charts. `role_fit` structured log. Earlier: `booking_click` engagement → owner KPI tile + digest. Prior stack + Owner Assistant asks/confirms/cancels/voice/realtime Prometheus counters and structured logs |
 | **Feature polish** | **98** (-1) | **2026-12-20:** rich graphics for all 16 arcade games and a native iPhone app; main script about 845 KB compressed. **v1.4.0:** role-fit matcher (hero, ⌘K; evidence per requirement, copy report, book a call; 8 languages), owner **Backup & Restore** with dry-run preview, Owner Assistant expand mode and slim call controls, `backup.summary` tool. Earlier: Book a Call (owner-controlled). Shareable multi-skill links with `?skill=` link previews (production previews were generic before: static `index.html` bypassed the OG handler — fixed). The whole visitor site in 8 languages, with an owner on/off per language and an owner panel to translate and correct CMS text, RTL for Urdu/Arabic. Light-theme contrast fixes. **Playwright + axe**: 105 E2E tests on desktop / tablet / mobile, all theme × accent combos, in CI before deploy |
 | **Hiring narrative** | **98** (=) | A recruiter can paste their posting and get requirement-by-requirement evidence in seconds; search engines and link unfurlers read the whole profile (credentials, education, skills) without running JavaScript. Earlier: recruiters can book time directly and send a filtered link ("his Kubernetes + Zero Trust experience"); site readable in the languages of Indian and Gulf hiring markets. Live control map + gold-path 10/10 + metrics + uptime vendor + owner AI ops surface |
-| **Overall** | **97** (-1) | Back to 98 once the code-scan warnings are closed. 99 needs the 30-day uptime window (2026-12-28), reviewed translations and a lighter main script |
+| **Overall** | **98** (=) | 99 needs the 30-day uptime window (2026-12-28), reviewed translations and a lighter main script |
 
 ### What moved the needle (2026-12-20)
 
 | Before | After |
 |--------|-------|
 | This report still listed case studies as missing | Four case studies checked on the live site |
-| CodeQL ran, but its results could not be shown on a private repository | **Results are visible.** 16 warnings are open for review, which is why Security is lower |
+| CodeQL ran, but its results could not be shown on a private repository | **Results are visible.** All 16 warnings are closed: 15 fixed, one tested false alarm |
+| A chat message written for the purpose could freeze the browser tab showing it | The same text is handled at once, with a test that keeps it that way |
+| The arcade tests could not finish on GitHub | They run on six machines side by side, about 10 minutes each |
 | Visitors could list drafts and removed items if they knew how (none were stored) | List rules require the exact conditions, tested in the emulator and live |
-| No CI on GitHub while the minutes were used up | Every check runs on each pull request; merging needs the owner's approval |
+| No CI on GitHub while the minutes were used up | Every check runs on each pull request; merging needs the owner's approval and then deploys by itself, first proven with v1.12.5 |
 | Around 30 separate secrets | One combined secret |
 
 ### What moved the needle (2026-12-19 evening)
@@ -163,6 +165,6 @@ Vendor inventory (incl. UptimeRobot, Sentry, Slack): [EXTERNAL_TOOLS_AND_COSTS.m
 7. Main script: about 845 KB compressed on the live site. Split it so phones load less at the start.
 8. From the 2026-12-19 security review: the live Firebase web key is limited to the site's own addresses, and the public repository starts from one clean commit, so older keys are not in its history. Treat public `/api/health` detail as intentional status rather than a secret leak.
 
-9. Review and close the 16 CodeQL warnings, and turn on Dependabot alerts for the public repository.
+9. Look at GitHub's Security page now and then: code scanning, secret scanning and Dependabot alerts all report there.
 
-Honest answer: **~97 today**. 98 when the code-scan warnings are closed; 99 after the uptime month, reviewed translations and a lighter main script. 100 is not a claim any live site can prove.
+Honest answer: **~98 today**. 99 after the uptime month, reviewed translations and a lighter main script. 100 is not a claim any live site can prove.
