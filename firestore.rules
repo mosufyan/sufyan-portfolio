@@ -758,8 +758,15 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    // Used for lists: a missing-field check here would let an unfiltered list return
+    // removed items, so visitors must query with deleted == false.
+    function isListableCmsDoc() {
+      return resource.data.deleted == false;
+    }
+
+    // Single reads check the real document, so legacy items without the field are safe.
     function isPublicCmsDoc() {
-      return !('deleted' in resource.data) || resource.data.deleted == false;
+      return !('deleted' in resource.data) || isListableCmsDoc();
     }
 
     function isValidExperienceRole(role) {
@@ -817,7 +824,7 @@ service cloud.firestore {
 
     match /portfolio_certifications/{certId} {
       allow get: if isAdmin() || isPublicCmsDoc();
-      allow list: if isAdmin() || isPublicCmsDoc();
+      allow list: if isAdmin() || isListableCmsDoc();
       allow create, update: if isAdmin()
         && isValidId(certId)
         && isValidPortfolioString(incoming().title, 3, 180)
@@ -834,7 +841,7 @@ service cloud.firestore {
 
     match /portfolio_awards/{awardId} {
       allow get: if isAdmin() || isPublicCmsDoc();
-      allow list: if isAdmin() || isPublicCmsDoc();
+      allow list: if isAdmin() || isListableCmsDoc();
       allow create, update: if isAdmin()
         && isValidId(awardId)
         && isValidPortfolioString(incoming().title, 3, 180)
@@ -849,7 +856,7 @@ service cloud.firestore {
 
     match /portfolio_recommendations/{recId} {
       allow get: if isAdmin() || isPublicCmsDoc();
-      allow list: if isAdmin() || isPublicCmsDoc();
+      allow list: if isAdmin() || isListableCmsDoc();
       allow create, update: if isAdmin()
         && isValidId(recId)
         && isValidPortfolioString(incoming().author, 2, 120)
@@ -866,7 +873,7 @@ service cloud.firestore {
 
     match /portfolio_disciplines/{discId} {
       allow get: if isAdmin() || isPublicCmsDoc();
-      allow list: if isAdmin() || isPublicCmsDoc();
+      allow list: if isAdmin() || isListableCmsDoc();
       allow create, update: if isAdmin()
         && isValidId(discId)
         && isValidPortfolioString(incoming().title, 3, 120)

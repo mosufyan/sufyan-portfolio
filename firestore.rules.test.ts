@@ -588,6 +588,56 @@ describe('firestore.rules', () => {
     await assertFails(getDoc(doc(db, 'announcements', 'ann-draft-1')));
   });
 
+  describe.each([
+    'portfolio_certifications',
+    'portfolio_awards',
+    'portfolio_recommendations',
+    'portfolio_disciplines',
+  ])('%s for visitors', (name) => {
+    beforeEach(async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        const put = (id: string, data: Record<string, unknown>) =>
+          setDoc(doc(ctx.firestore(), name, id), { ...data, updatedAt: Timestamp.now() });
+        await put('live', { deleted: false });
+        await put('removed', { deleted: true });
+        await put('legacy', {});
+      });
+    });
+
+    it("allows the site's query and returns only live items", async () => {
+      const visitor = testEnv.unauthenticatedContext().firestore();
+      const snapshot = await assertSucceeds(
+        getDocs(
+          query(collection(visitor, name), where('deleted', '==', false), orderBy('updatedAt', 'desc'))
+        )
+      );
+      expect(snapshot.docs.map((d) => d.id)).toEqual(['live']);
+    });
+
+    it('denies lists that could return removed items', async () => {
+      const all = collection(testEnv.unauthenticatedContext().firestore(), name);
+      await assertFails(getDocs(all));
+      await assertFails(getDocs(query(all, orderBy('updatedAt', 'desc'))));
+      await assertFails(getDocs(query(all, where('deleted', '==', true))));
+    });
+
+    it('allows single reads of live and legacy items, not removed ones', async () => {
+      const visitor = testEnv.unauthenticatedContext().firestore();
+      await assertSucceeds(getDoc(doc(visitor, name, 'live')));
+      await assertSucceeds(getDoc(doc(visitor, name, 'legacy')));
+      await assertFails(getDoc(doc(visitor, name, 'removed')));
+    });
+
+    it('still lets the owner list everything', async () => {
+      const owner = testEnv.authenticatedContext('owner-uid', {
+        email: 'sufyan.net@gmail.com',
+        email_verified: true,
+      });
+      const snapshot = await assertSucceeds(getDocs(collection(owner.firestore(), name)));
+      expect(snapshot.size).toBe(3);
+    });
+  });
+
   describe('scheduled announcements for visitors', () => {
     const HOUR = 3_600_000;
 
