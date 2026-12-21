@@ -1,6 +1,6 @@
 # 🗺️ Portfolio Architecture
 
-Living documentation for the Mohammed Sufyan portfolio (v1.12.4) — React/Vite client in 8 languages, Express API, Firebase Auth/Firestore, Portfolio CMS, festive themes, role-fit matcher (OTP gated), Engineering Arcade, arcade site records, case-study deep dives (OTP gated), real-user insights, SEO pre-render, owner backup, and owner governance.
+Living documentation for the Mohammed Sufyan portfolio (v1.12.6) — React/Vite client in 8 languages, Express API, Firebase Auth/Firestore, Portfolio CMS, festive themes, role-fit matcher (OTP gated), Engineering Arcade, arcade site records, case-study deep dives (OTP gated), real-user insights, SEO pre-render, owner backup, and owner governance.
 
 Related: [SECURITY.md](./SECURITY.md) · [SECURITY_CONFIGURATION.md](./SECURITY_CONFIGURATION.md) · [EXTERNAL_TOOLS_AND_COSTS.md](./EXTERNAL_TOOLS_AND_COSTS.md) · [PORTFOLIO_ASSESSMENT.md](./PORTFOLIO_ASSESSMENT.md) · [CI.md](./CI.md) · [README](../README.md)
 
@@ -814,4 +814,4 @@ Each item below is a **separate GitHub Actions check** (`.github/workflows/ci.ym
 
 Auth: GitHub secrets `GCP_WORKLOAD_IDENTITY_PROVIDER` + `GCP_SERVICE_ACCOUNT`; vars `GCP_PROJECT` / `GCP_REGION` / `CLOUD_RUN_SERVICE`. Deploy SA also holds `roles/firebaserules.admin` + `roles/datastore.indexAdmin` for rules/indexes deploy, and `roles/artifactregistry.repoAdmin` on the image store for the clean-up. `main` accepts only pull requests approved by the owner.
 
-Maturity scores: [PORTFOLIO_ASSESSMENT.md](./PORTFOLIO_ASSESSMENT.md) — Security ~96 · Observability ~99 · Feature polish ~98 · Overall ~97. Reassessed 2026-12-20 evening PT: 22 of 30 uptime days elapsed; 16 CodeQL warnings open.
+Maturity scores: [PORTFOLIO_ASSESSMENT.md](./PORTFOLIO_ASSESSMENT.md) — Security ~98 · Observability ~99 · Feature polish ~98 · Overall ~98. Reassessed 2026-12-20 evening PT: 22 of 30 uptime days elapsed; no open CodeQL warnings.
