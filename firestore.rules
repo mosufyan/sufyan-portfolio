@@ -52,15 +52,21 @@ service cloud.firestore {
     }
 
     // Public portfolio announcements only (drafts stay admin-private).
-    function isPubliclyVisibleAnnouncement() {
-      return !('status' in resource.data)
-        || resource.data.status == 'published'
+    // Used for lists, so every condition must be one a query can guarantee: no type
+    // checks (`is int`) and no missing-field checks (those let an unfiltered list
+    // return drafts). Visitor query: src/utils/announcementQueries.ts.
+    function isPubliclyListableAnnouncement() {
+      return resource.data.status == 'published'
         || (
           resource.data.status == 'scheduled'
-          && resource.data.scheduledAtMs is int
           && resource.data.scheduledAtMs > 0
           && resource.data.scheduledAtMs <= request.time.toMillis()
         );
+    }
+
+    // Single reads check the real document, so legacy posts without a status are safe here.
+    function isPubliclyVisibleAnnouncement() {
+      return !('status' in resource.data) || isPubliclyListableAnnouncement();
     }
 
     // Strict schema for announcements. Create requires authorUid == caller;
@@ -489,13 +495,12 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
-    // Portfolio Announcements — public list/get use isPubliclyVisibleAnnouncement()
-    // (published, legacy missing status, or scheduled with scheduledAtMs <= now).
-    // Clients must query in a way that only returns rule-satisfying docs (published
-    // query and/or scheduled + scheduledAtMs <= now); drafts stay admin-only.
+    // Portfolio Announcements — public get: published, due scheduled, or legacy missing
+    // status. Public list: published, or scheduled with 0 < scheduledAtMs <= now, and the
+    // query must carry those same constraints; drafts stay admin-only.
     match /announcements/{announcementId} {
       allow get: if isValidId(announcementId) && (isAdmin() || isPubliclyVisibleAnnouncement());
-      allow list: if isAdmin() || isPubliclyVisibleAnnouncement();
+      allow list: if isAdmin() || isPubliclyListableAnnouncement();
 
       // hasAppCheck() is available for Console-enforced App Check; client init is
       // optional via VITE_RECAPTCHA_SITE_KEY. Do not hard-require here so local
