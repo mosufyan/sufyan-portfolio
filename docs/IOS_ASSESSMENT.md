@@ -59,7 +59,7 @@ Related: [IOS_SECURITY.md](./IOS_SECURITY.md) · [IOS_APP_PLAN.md](./IOS_APP_PLA
 | Email-code switches (architecture, case studies, role fit, CV, chat, contact) | **Yes, now.** The app reads the same live answer as the website, on launch, on return and every 30 seconds. Before this round the app ignored them |
 | Messages, live chats, arcade records | Yes, kept on the server |
 | Other owner switches, content edits, holiday themes | **Yes, now.** Read from the same database as the website. The owner's free-team copy uses a private App Check pass; an App Store build needs App Attest |
-| Announcements | Yes, in the website's order. Scheduled posts do not appear for visitors on either one: the database refuses that request |
+| Announcements | Yes, in the website's order. Scheduled posts appear on both once the new database rules are deployed |
 | Owner sign-in in the app | Ready: Google's page accepts the app. The owner still has to sign in once to prove it |
 | Theme, accent, language, saved views, personal best scores | Stay on each device, as on the website |
 

@@ -64,22 +64,40 @@ final class Firestore {
         if let orderBy { q.append(URLQueryItem(name: "orderBy", value: orderBy)) }
         return try await call("GET", "/" + collection, query: q).documents.array.map(doc)
     }
+    static func filter(_ f: String, _ op: String, _ v: Any) -> [String: Any] { ["fieldFilter": ["field": ["fieldPath": f], "op": op, "value": wrap(v)]] }
+    private func run(_ collection: String, _ w: [String: Any], by f: String? = nil, limit: Int) async throws -> [JSON] {
+        var q: [String: Any] = ["from": [["collectionId": collection]], "limit": limit, "where": w]
+        if let f { q["orderBy"] = [["field": ["fieldPath": f], "direction": "DESCENDING"]] }
+        return try await call("POST", ":runQuery", body: ["structuredQuery": q]).array.filter { $0.document.exists }.map { doc($0.document) }
+    }
+    /// Items the owner has not removed. The database refuses visitors any list that does not ask for exactly this.
+    func kept(_ collection: String) async throws -> [JSON] { try await run(collection, Self.filter("deleted", "EQUAL", false), limit: 300) }
+    /// Planned posts that are due. It needs every condition of the rule, and stops a minute early because this phone's clock may run fast.
+    static func dueFilter(_ now: Date) -> [String: Any] {
+        ["compositeFilter": ["op": "AND", "filters": [filter("status", "EQUAL", "scheduled"), filter("scheduledAtMs", "GREATER_THAN", 0), filter("scheduledAtMs", "LESS_THAN_OR_EQUAL", Int(now.timeIntervalSince1970 * 1000) - 60_000)]]]
+    }
     /// Visitors may only read published items, so the query has to say so.
     func published(_ collection: String) async throws -> [JSON] {
-        func filter(_ f: String, _ op: String, _ v: [String: Any]) -> [String: Any] { ["fieldFilter": ["field": ["fieldPath": f], "op": op, "value": v]] }
-        func run(_ w: [String: Any], by f: String) async throws -> [JSON] {
-            let q: [String: Any] = ["structuredQuery": ["from": [["collectionId": collection]], "limit": 100, "where": w, "orderBy": [["field": ["fieldPath": f], "direction": "DESCENDING"]]]]
-            return try await call("POST", ":runQuery", body: q).array.filter { $0.document.exists }.map { doc($0.document) }
-        }
-        async let live = run(filter("status", "EQUAL", ["stringValue": "published"]), by: "createdAt")
+        async let live = run(collection, Self.filter("status", "EQUAL", "published"), by: "createdAt", limit: 100)
         // Posts whose planned time has come show too, although their status still says "scheduled".
-        async let due = try? run(["compositeFilter": ["op": "AND", "filters": [filter("status", "EQUAL", ["stringValue": "scheduled"]), filter("scheduledAtMs", "LESS_THAN_OR_EQUAL", ["integerValue": "\(Int(Date.now.timeIntervalSince1970 * 1000))"])]]], by: "scheduledAtMs")
+        async let due = try? run(collection, Self.dueFilter(.now), by: "scheduledAtMs", limit: 100)
         return Self.inOrder(try await live, due: await due ?? [])
     }
-    /// The website's order: planned posts first, latest first, then the rest by when they were made.
+    /// Months since year 0 for a "OCTOBER 2026" label, or 0 when it cannot be read.
+    static func month(_ label: String) -> Int {
+        guard let m = label.lowercased().firstMatch(of: /\b([a-z]{3})[a-z]*\.?\s+(\d{4})\b/), let y = Int(m.2),
+              let i = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].firstIndex(of: String(m.1)) else { return 0 }
+        return y * 12 + i
+    }
+    private static func made(_ j: JSON) -> Double {
+        let s = j.createdAt.string
+        return ((try? Date(s, strategy: .iso8601.year().month().day().timeZone(separator: .omitted).time(includingFractionalSeconds: true))) ?? (try? Date(s, strategy: .iso8601)))?.timeIntervalSince1970 ?? 0
+    }
+    /// The website's order (`compareAnnouncementsForVisitors`): planned time, then when it was made, then the month on its label, newest first.
     static func inOrder(_ live: [JSON], due: [JSON]) -> [JSON] {
         let ids = Set(live.map(\.id.string)), late = due.filter { !ids.contains($0.id.string) }.map { JSON($0.dict.merging(["status": "published"]) { _, b in b }) }
-        return (live + late).enumerated().sorted { a, b in let x = a.element.scheduledAtMs.double, y = b.element.scheduledAtMs.double; return x == y ? a.offset < b.offset : x > y }.map(\.element)
+        let ranked = (live + late).enumerated().map { (at: $0.offset, by: [$0.element.scheduledAtMs.double, made($0.element), Double(month($0.element.date.string))], item: $0.element) }
+        return ranked.sorted { a, b in for (x, y) in zip(a.by, b.by) where x != y { return x > y }; return a.at < b.at }.map(\.item)
     }
     /// Writes only the named fields, so nothing else in the document changes.
     func set(_ path: String, _ fields: [String: Any]) async throws {
