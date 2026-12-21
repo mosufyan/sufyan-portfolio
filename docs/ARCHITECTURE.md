@@ -680,7 +680,7 @@ The visitor site is available in en-US, en-GB, hi-IN, te-IN, kn-IN, ta-IN, ur-IN
 | `server/grokLlm.ts` | Optional AI enrichment of visitor chat answers |
 | `server/llm/` | Grok and Claude clients, failover, provider health, owner settings endpoints |
 | `.github/workflows/ci.yml` | Separate PR checks (SemVer, typecheck, tests, coverage, CSP, bundle size, rules, SAST, Docker/Trivy); `main`: deploy Cloud Run — see [CI.md](./CI.md) |
-| `scripts/ci-bundle-size.mjs` | JS budget (~9.0 MiB total / ~3.0 MiB largest; Mermaid v12 and arcade lazy chunks) |
+| `scripts/ci-bundle-size.mjs` | JS budget (~9.5 MiB total / ~3.0 MiB largest; Mermaid v12 and arcade lazy chunks) |
 | `scripts/wire-chat-llm-secrets.sh` | Upsert Grok/Claude/Vector secrets → Secret Manager + Cloud Run |
 | `scripts/setup-github-actions-deploy.sh` | One-time WIF + deploy SA for GitHub → Cloud Run |
 | `server/chatSessions.ts` | Live session store + disk + Redis hot cache + Firestore `owner_metrics/chat_cache` |
@@ -795,7 +795,7 @@ Each item below is a **separate GitHub Actions check** (`.github/workflows/ci.ym
 | **npm audit** | PR + `main` | High+ production advisories |
 | **Production build** | PR + `main` | Vite build → `dist` artifact |
 | **CSP headers smoke** | PR + `main` | Live prod CSP must include `wss://api.x.ai`, `media-src`, core headers |
-| **Bundle size** | PR + `main` | JS asset budgets (~9.0 MiB total) |
+| **Bundle size** | PR + `main` | JS asset budgets (~9.5 MiB total) |
 | **E2E + accessibility** | PR + `main` | Playwright + axe WCAG 2.1 AA on 3 viewports × 4 themes |
 | **Firestore rules tests** | PR + `main` | Emulator + `@firebase/rules-unit-testing` |
 | **Gitleaks** | PR + `main` | Secret scan (working tree) |

@@ -110,7 +110,7 @@ Concurrency: one run per branch/ref; newer PR pushes cancel in-progress runs.
 
 ### Bundle size
 - **Significance:** Guards accidental JS bloat that hurts first load.
-- **How:** `scripts/ci-bundle-size.mjs` sums `dist/assets/*.js`; fails if total or largest chunk exceeds budget (**~9.0 MiB** total / **~3.0 MiB** largest — includes lazy Mermaid v12 diagram chunks for the Portfolio Architecture hub Integrations / PTT / S2S flows, and the lazy arcade game chunks, ~0.25 MiB). Site-language dictionaries have their own limit (~0.4 MiB each) and only the largest counts toward the total, because a visitor loads one at most.
+- **How:** `scripts/ci-bundle-size.mjs` sums `dist/assets/*.js`; fails if total or largest chunk exceeds budget (**~9.5 MiB** total / **~3.0 MiB** largest — includes lazy Mermaid v12 diagram chunks for the Portfolio Architecture hub Integrations / PTT / S2S flows, and the lazy arcade game chunks, ~0.25 MiB). Site-language dictionaries have their own limit (~0.55 MiB each) and only the largest counts toward the total, because a visitor loads one at most.
 
 ### Firestore rules tests
 - **Significance:** Behavioral proof of deny-by-default and public vs draft announcement reads.
