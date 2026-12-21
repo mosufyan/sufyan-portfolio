@@ -300,6 +300,17 @@ import Testing
         let l = Firestore.inOrder([n("new"), n("old"), n("both", 5)], due: [n("planned", 9, "scheduled"), n("both", 5, "scheduled")])
         #expect(l.map(\.id.string) == ["planned", "both", "new", "old"]); #expect(l.allSatisfy { $0.status.string == "published" })
     }
+    @Test func announcementsMadeTogetherGoByMonth() {
+        func n(_ d: String, _ at: String) -> JSON { JSON(["id": d, "date": d, "createdAt": at, "status": "published"]) }
+        let a = "2026-11-28T09:51:07.706Z"
+        #expect(Firestore.inOrder([n("DECEMBER 2026", "2026-12-19T06:15:26Z"), n("MARCH 2026", a), n("Soon", a), n("APRIL 2026", a), n("OCTOBER 2026", a)], due: []).map(\.id.string) == ["DECEMBER 2026", "OCTOBER 2026", "APRIL 2026", "MARCH 2026", "Soon"])
+        #expect(Firestore.month("DECEMBER 2025") < Firestore.month("Jan 2026"))
+    }
+    @Test func duePostsAskForEveryConditionOfTheRule() {
+        let f = JSON(Firestore.dueFilter(Date(timeIntervalSince1970: 1000))).compositeFilter.filters.array.map(\.fieldFilter)
+        #expect(f.map { $0.field.fieldPath.string + " " + $0.op.string } == ["status EQUAL", "scheduledAtMs GREATER_THAN", "scheduledAtMs LESS_THAN_OR_EQUAL"])
+        #expect(f.map { $0.value.stringValue.string + $0.value.integerValue.string } == ["scheduled", "0", "940000"])
+    }
     @Test func turningOffACodeOpensThatSectionOnly() {
         let keep = Site.shared.settings; defer { Site.shared.setSettings(keep) }
         for a in [GateAction.architecture, .casestudies, .rolefit, .booking] {

@@ -199,11 +199,14 @@ func plainDates(_ p: String) -> String {
     }
 
     func refreshContent() async {
-        func rows(_ col: String) async throws -> [JSON] { API.sample ? (trial[col] ?? [:]).values.map { JSON($0) } : try await Firestore.shared.list(col) }
+        func rows(_ col: String, kept: Bool = false) async throws -> [JSON] {
+            if API.sample { return (trial[col] ?? [:]).values.map { JSON($0) } }
+            return kept ? try await Firestore.shared.kept(col) : try await Firestore.shared.list(col)
+        }
         guard let hideDocs = try? await rows("portfolio_seed_hides") else { return }
         let hides = Core.shared.call("cloud", "seedHidesFromDocs", hideDocs.map { $0.raw ?? [:] })
         func merged<T: Decodable>(_ col: String, _ from: String, _ merge: String, _ t: T.Type) async -> [T]? {
-            guard let docs = try? await rows(col) else { return nil }
+            guard let docs = try? await rows(col, kept: true) else { return nil }
             let cloud = docs.map { Core.shared.call("cloud", from, $0.id.string, $0.raw ?? [:]).raw ?? [:] }
             return Core.shared.call("merge", merge, cloud, hides[col].raw ?? []).decode([T].self)
         }
