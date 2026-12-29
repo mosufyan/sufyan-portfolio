@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { getVoiceLocale, isVoiceLocaleId } from '../src/utils/voiceLocales.ts';
 import type { SiteLocaleId } from '../src/i18n/locales.ts';
 import type { CodePurpose } from './emailCopy.ts';
+import { isBookingOpen } from './distributedStore.ts';
 import { parseEmailAccent, parseEmailTheme, type EmailAccent } from './emailTheme.ts';
 import {
   codeEmail,
@@ -41,6 +42,7 @@ const styleOf = (look: Look): EmailStyle => ({
   theme: parseEmailTheme(look.theme),
   accent: parseEmailAccent(look.accent),
   locale: parseEmailLocale(look.locale),
+  booking: isBookingOpen(),
 });
 const withAccent = (style: { accent: EmailAccent }, mail: RenderedEmail): SiteEmail => ({ ...mail, accent: style.accent });
 

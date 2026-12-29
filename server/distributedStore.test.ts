@@ -138,6 +138,15 @@ describe('distributedStore (memory fallback)', () => {
       enableOwnerAssistantForDelegates: false,
     };
     await expect(mod.loadDistributedOwnerPolicy(fallback)).resolves.toEqual(fallback);
+
+    expect(mod.isBookingOpen()).toBe(false);
+    const booking = { ...fallback, enableBooking: true, bookingUrl: 'https://cal.com/someone/30min' };
+    await mod.loadDistributedOwnerPolicy(booking);
+    expect(mod.isBookingOpen()).toBe(true);
+    for (const off of [{ enableBooking: false }, { bookingUrl: '' }, { incidentMode: true }]) {
+      await mod.loadDistributedOwnerPolicy({ ...booking, ...off });
+      expect(mod.isBookingOpen()).toBe(false);
+    }
   });
 
   it('fails closed on policy load when Redis get throws', async () => {
