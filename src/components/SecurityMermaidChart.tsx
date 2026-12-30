@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nProvider';
 import { mapDiagramLabels } from '../i18n/diagramLabels';
+import { releaseDiagramStyles } from '../utils/diagramStyles';
 
 interface SecurityMermaidChartProps {
   chart: string;
@@ -86,6 +87,8 @@ export default function SecurityMermaidChart({
   );
   const reactId = useId().replace(/:/g, '');
   const containerRef = useRef<HTMLDivElement>(null);
+  /** The diagram on screen; its styles stay until the next one replaces it. */
+  const shownIdRef = useRef('');
   const [error, setError] = useState<string | null>(null);
   /** Bumps when the host width changes so Mermaid reflows for mobile/tablet/desktop. */
   const [layoutWidth, setLayoutWidth] = useState(0);
@@ -109,6 +112,8 @@ export default function SecurityMermaidChart({
       ro.disconnect();
     };
   }, []);
+
+  useEffect(() => () => releaseDiagramStyles(shownIdRef.current), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -146,11 +151,11 @@ export default function SecurityMermaidChart({
 
     const render = async () => {
       setError(null);
+      const id = `sec-mermaid-${reactId}-${Date.now().toString(36)}`;
       try {
         const [{ default: mermaid }, { default: DOMPurify }] = await Promise.all([import('mermaid'), import('dompurify')]);
         if (document.fonts?.ready) await document.fonts.ready;
         if (cancelled) return;
-        const id = `sec-mermaid-${reactId}-${Date.now().toString(36)}`;
         const { svg, bindFunctions } = await queued(() => {
           mermaid.initialize({
             startOnLoad: false,
@@ -237,7 +242,10 @@ export default function SecurityMermaidChart({
           });
           return mermaid.render(id, withThemeClasses(source, isLight));
         });
-        if (cancelled || !containerRef.current) return;
+        if (cancelled || !containerRef.current) {
+          releaseDiagramStyles(id);
+          return;
+        }
         // The same settings Mermaid's strict mode uses: DOMPurify's plain SVG profile would strip the
         // foreignObject labels and leave empty colored boxes.
         containerRef.current.innerHTML = DOMPurify.sanitize(svg, {
@@ -245,6 +253,8 @@ export default function SecurityMermaidChart({
           ADD_ATTR: ['dominant-baseline'],
           HTML_INTEGRATION_POINTS: { foreignobject: true },
         });
+        releaseDiagramStyles(shownIdRef.current);
+        shownIdRef.current = id;
         fitSvgToContainer(containerRef.current);
         const svgEl = containerRef.current.querySelector('svg');
         if (svgEl && minWidth) {
@@ -282,6 +292,7 @@ export default function SecurityMermaidChart({
           });
         }
       } catch (err) {
+        if (shownIdRef.current !== id) releaseDiagramStyles(id);
         if (!cancelled) {
           setError(err instanceof Error ? err.message : 'Diagram failed to render');
         }

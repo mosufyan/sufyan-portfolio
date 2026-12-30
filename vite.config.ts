@@ -14,12 +14,35 @@ function injectExperienceYears(): Plugin {
   };
 }
 
+/** Mermaid adds each diagram's styles as a `<style>` element, which `CSP_STRICT_STYLES` refuses. See src/utils/diagramStyles.ts. */
+function mermaidStylesWithoutStyleTags(): Plugin {
+  const add = /const (\w+) = document\.createElement\("style"\);\s*\1\.innerHTML = (\w+);\s*(\w+)\.insertBefore\(\1, \w+\);/g;
+  return {
+    name: 'mermaid-styles-without-style-tags',
+    apply: 'build',
+    transform(code, id) {
+      if (!/\/mermaid\/dist\/mermaid\.core\.mjs$/.test(id)) return null;
+      let found = 0;
+      const helper = JSON.stringify(path.resolve(import.meta.dirname, 'src/utils/diagramStyles.ts'));
+      const next = code.replace(add, (_all, _style, rules, svg) => {
+        found += 1;
+        return `adoptDiagramStyles(${svg}.id, ${rules});`;
+      });
+      if (found !== 1 || next.includes('createElement("style")')) {
+        this.error('Mermaid changed how it adds diagram styles: update mermaidStylesWithoutStyleTags in vite.config.ts.');
+      }
+      return { code: `import { adoptDiagramStyles } from ${helper};\n${next}`, map: null };
+    },
+  };
+}
+
 export default defineConfig(() => {
   return {
     plugins: [
       react(),
       tailwindcss(),
       injectExperienceYears(),
+      mermaidStylesWithoutStyleTags(),
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [

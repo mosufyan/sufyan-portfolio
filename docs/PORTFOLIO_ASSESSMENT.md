@@ -28,7 +28,7 @@ Live proof (2026-12-29, evening PT): production `/api/health` gold path **10/10*
 2. Translations checked by a native speaker: **done**, confirmed by the owner on 2026-12-29. This review did not check the wording itself.
 3. A lighter main script: **done** in v1.13.2, from about 870 KB to about 520 KB compressed.
 
-Still optional: `CSP_STRICT_STYLES=true`. **Not ready:** in the last 14 days, browsers still reported inline styles from the diagrams and the main script. Live status reports `cspStrictStyles: false`.
+Next for security: `CSP_STRICT_STYLES=true`. **Ready from v1.13.3**, which draws the diagrams without `<style>` elements. All 26 diagrams look identical with the rule on, and the browser tests run with it on. It still has to be switched on for the live site, which reports `cspStrictStyles: false`.
 
 ```mermaid
 %%{init: {'themeVariables': {'quadrant1Fill': '#064e3b', 'quadrant2Fill': '#4c1d95', 'quadrant3Fill': '#881337', 'quadrant4Fill': '#78350f', 'quadrant1TextFill': '#ecfdf5', 'quadrant2TextFill': '#f5f3ff', 'quadrant3TextFill': '#fff1f2', 'quadrant4TextFill': '#fffbeb', 'quadrantPointFill': '#fbbf24', 'quadrantPointTextFill': '#fbbf24'}}}%%
@@ -169,7 +169,7 @@ Vendor inventory (incl. UptimeRobot, Sentry, Slack): [EXTERNAL_TOOLS_AND_COSTS.m
 ## 📝 Residual (not blockers)
 
 1. The site is close to its download-size limits (9.13 of 9.5 MiB in total, 0.52 of 0.55 MiB for Tamil). Make it smaller before adding much more.
-2. Enable `CSP_STRICT_STYLES=true` once the diagrams and main script stop using inline styles.
+2. Switch on `CSP_STRICT_STYLES=true` for the live site after v1.13.3 is released, then check the diagrams, sign-in and chat there.
 3. Spot-check Live Call + Owner Chat filters after each deploy.
 4. New text is machine-drafted, so have a native speaker check it when it is added. Architecture diagrams and the ATS text export stay English.
 5. Web Vitals and engagement start at zero on deploy; give them a week of traffic before drawing conclusions.

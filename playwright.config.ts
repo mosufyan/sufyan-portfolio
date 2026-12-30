@@ -53,6 +53,8 @@ export default defineConfig({
       // Never load the developer's real .env (prod Firebase / Redis / mail keys).
       DOTENV_CONFIG_PATH: 'e2e/.env.e2e',
       APP_URL: BASE_URL,
+      // Stricter than the default: every browser test runs with `<style>` elements refused.
+      CSP_STRICT_STYLES: 'true',
     },
   },
 });

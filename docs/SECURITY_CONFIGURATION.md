@@ -186,7 +186,7 @@ FIREBASE_SERVICE_ACCOUNT_JSON='{"type":"service_account",...}'
 
 ALLOW_FORMSUBMIT_FALLBACK=false
 FORCE_CV_OTP=false   # or true for always-on CV OTP
-# CSP_STRICT_STYLES=false  # set true only after /api/csp-report is quiet for style-src-elem/attr
+# CSP_STRICT_STYLES=true  # refuse <style> elements; safe from v1.13.3, which draws diagrams without them
 ```
 
 Public readiness (no secrets): `GET /api/status` (includes `controls`, `botProtection`, `goldPathScore`, `observability` snapshot) and `GET /api/health` (includes `goldPath` checklist). Prometheus counters: `GET /api/metrics` (gate with `METRICS_TOKEN` when public). Disclosure: `/.well-known/security.txt` and `#architecture` / `#security` Portfolio Architecture map.
