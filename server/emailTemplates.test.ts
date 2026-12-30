@@ -73,4 +73,28 @@ describe('email templates', () => {
       }
     }
   });
+
+  it('signs personal emails, keeps codes short, and never puts the scheduling link in an email', () => {
+    const reply = replyEmail({ ...style, booking: true }, { body: 'Yes' });
+    for (const text of ['Cisco Systems Inc.', 'https://www.linkedin.com/in/mohammed-sufyan', '#certifications', 'Book a call', '#contact']) expect(reply.html).toContain(text);
+    expect(reply.text).toContain('LinkedIn: https://www.linkedin.com/in/mohammed-sufyan');
+    expect(replyEmail(style, { body: 'Yes' }).html).not.toContain('Book a call');
+    expect(receiptEmail(style, { reference: 'R', subject: 'S', message: 'M', at }).html).toContain('LinkedIn');
+
+    const code = codeEmail({ ...style, booking: true }, { code: '482913', purpose: 'cv', minutes: 10, at }).html;
+    expect(code).not.toMatch(/LinkedIn|Book a call/);
+    expect(code.match(/<a /g)).toHaveLength(3); // logo, name, one footer link
+  });
+
+  it('gives warnings and urgent alerts their own colours in every accent', () => {
+    for (const accent of ['cyan', 'amber'] as const) {
+      for (const theme of ['dark', 'light'] as const) {
+        for (const level of ['warning', 'urgent'] as const) {
+          const [, bg, color] = ownerEmail({ theme, accent }, { subject: 's', title: 't', level }).html.match(/background:(#\w{6});color:(#\w{6});[^>]*>(?:Warning|Urgent)</)!;
+          expect(bg).not.toBe(getEmailPalette(theme, accent).accent);
+          expect(contrast(color, bg)).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
+  });
 });

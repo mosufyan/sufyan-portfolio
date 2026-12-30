@@ -12,6 +12,7 @@ import {
   rateLimitRetryAfterSeconds,
   type RateLimitBucket,
 } from './security.ts';
+import { normalizeBookingUrl } from '../src/utils/booking.ts';
 import {
   sanitizeEnabledVoiceLocales,
   sanitizeVoiceLocaleDefault,
@@ -194,9 +195,19 @@ export async function checkDistributedRateLimit(
 
 const POLICY_REDIS_KEY = 'owner:runtime-policy';
 
+let bookingOpen = false;
+/** Whether visitors could book a call when the owner policy was last loaded; false until then. */
+export const isBookingOpen = () => bookingOpen;
+
 export async function loadDistributedOwnerPolicy(
   fallback: RuntimeOwnerPolicyPayload
 ): Promise<RuntimeOwnerPolicyPayload> {
+  const policy = await readOwnerPolicy(fallback);
+  bookingOpen = Boolean(policy.enableBooking && !policy.incidentMode && normalizeBookingUrl(policy.bookingUrl));
+  return policy;
+}
+
+async function readOwnerPolicy(fallback: RuntimeOwnerPolicyPayload): Promise<RuntimeOwnerPolicyPayload> {
   if (!redis) return fallback;
   try {
     const raw = await redis.get<RuntimeOwnerPolicyPayload>(POLICY_REDIS_KEY);

@@ -33,13 +33,13 @@ export interface EmailCopy {
   replyTitle: string;
   yourMessage: string;
   replyHint: string;
-  explore: string;
-  experience: string;
-  caseStudies: string;
-  contact: string;
   visit: string;
   why: string;
-  languages: string;
+  /** Signature: where Mohammed is based, and the link labels. */
+  city: string;
+  website: string;
+  certifications: string;
+  bookCall: string;
 }
 
 const en: EmailCopy = {
@@ -79,13 +79,12 @@ const en: EmailCopy = {
   replyTitle: 'Mohammed has replied',
   yourMessage: 'Your message',
   replyHint: 'To continue, reply to this email.',
-  explore: 'Explore the portfolio',
-  experience: 'Experience',
-  caseStudies: 'Case studies',
-  contact: 'Contact',
   visit: 'Visit the site',
   why: 'You received this email because this address was used on mohammedsufyan.com.',
-  languages: 'Open the site in your language',
+  city: 'San Jose, California',
+  website: 'Website',
+  certifications: 'Certifications',
+  bookCall: 'Book a call',
 };
 
 const hi: EmailCopy = {
@@ -125,13 +124,12 @@ const hi: EmailCopy = {
   replyTitle: 'मोहम्मद ने जवाब दिया है',
   yourMessage: 'आपका संदेश',
   replyHint: 'बातचीत जारी रखने के लिए इसी ईमेल का जवाब दें।',
-  explore: 'पोर्टफ़ोलियो देखें',
-  experience: 'अनुभव',
-  caseStudies: 'केस स्टडी',
-  contact: 'संपर्क',
   visit: 'साइट पर जाएँ',
   why: 'आपको यह ईमेल इसलिए मिला क्योंकि mohammedsufyan.com पर इस पते का उपयोग हुआ था।',
-  languages: 'साइट अपनी भाषा में खोलें',
+  city: 'सैन होज़े, कैलिफ़ोर्निया',
+  website: 'वेबसाइट',
+  certifications: 'प्रमाणपत्र',
+  bookCall: 'कॉल बुक करें',
 };
 
 const te: EmailCopy = {
@@ -171,13 +169,12 @@ const te: EmailCopy = {
   replyTitle: 'మహమ్మద్ సమాధానం ఇచ్చారు',
   yourMessage: 'మీ సందేశం',
   replyHint: 'కొనసాగించడానికి ఈ ఇమెయిల్‌కు సమాధానం ఇవ్వండి.',
-  explore: 'పోర్ట్‌ఫోలియో చూడండి',
-  experience: 'అనుభవం',
-  caseStudies: 'కేస్ స్టడీలు',
-  contact: 'సంప్రదించండి',
   visit: 'సైట్‌ను చూడండి',
   why: 'mohammedsufyan.com లో ఈ చిరునామా ఉపయోగించబడినందున మీకు ఈ ఇమెయిల్ వచ్చింది.',
-  languages: 'సైట్‌ను మీ భాషలో తెరవండి',
+  city: 'శాన్ హోసే, కాలిఫోర్నియా',
+  website: 'వెబ్‌సైట్',
+  certifications: 'ధృవీకరణలు',
+  bookCall: 'కాల్ బుక్ చేయండి',
 };
 
 const kn: EmailCopy = {
@@ -217,13 +214,12 @@ const kn: EmailCopy = {
   replyTitle: 'ಮೊಹಮ್ಮದ್ ಉತ್ತರಿಸಿದ್ದಾರೆ',
   yourMessage: 'ನಿಮ್ಮ ಸಂದೇಶ',
   replyHint: 'ಮುಂದುವರಿಸಲು ಈ ಇಮೇಲ್‌ಗೆ ಉತ್ತರಿಸಿ.',
-  explore: 'ಪೋರ್ಟ್‌ಫೋಲಿಯೊ ನೋಡಿ',
-  experience: 'ಅನುಭವ',
-  caseStudies: 'ಕೇಸ್ ಸ್ಟಡಿಗಳು',
-  contact: 'ಸಂಪರ್ಕ',
   visit: 'ಸೈಟ್‌ಗೆ ಭೇಟಿ ನೀಡಿ',
   why: 'mohammedsufyan.com ನಲ್ಲಿ ಈ ವಿಳಾಸವನ್ನು ಬಳಸಿದ ಕಾರಣ ನಿಮಗೆ ಈ ಇಮೇಲ್ ಬಂದಿದೆ.',
-  languages: 'ಸೈಟ್ ಅನ್ನು ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ತೆರೆಯಿರಿ',
+  city: 'ಸ್ಯಾನ್ ಹೋಸೆ, ಕ್ಯಾಲಿಫೋರ್ನಿಯಾ',
+  website: 'ವೆಬ್‌ಸೈಟ್',
+  certifications: 'ಪ್ರಮಾಣಪತ್ರಗಳು',
+  bookCall: 'ಕರೆ ಬುಕ್ ಮಾಡಿ',
 };
 
 const ta: EmailCopy = {
@@ -263,13 +259,12 @@ const ta: EmailCopy = {
   replyTitle: 'முகம்மது பதிலளித்துள்ளார்',
   yourMessage: 'உங்கள் செய்தி',
   replyHint: 'தொடர, இந்த மின்னஞ்சலுக்குப் பதிலளிக்கவும்.',
-  explore: 'போர்ட்ஃபோலியோவைப் பாருங்கள்',
-  experience: 'அனுபவம்',
-  caseStudies: 'கேஸ் ஸ்டடிகள்',
-  contact: 'தொடர்பு',
   visit: 'தளத்தைப் பார்வையிடவும்',
   why: 'mohammedsufyan.com தளத்தில் இந்த முகவரி பயன்படுத்தப்பட்டதால் இந்த மின்னஞ்சல் வந்துள்ளது.',
-  languages: 'தளத்தை உங்கள் மொழியில் திறக்கவும்',
+  city: 'சான் ஹோசே, கலிபோர்னியா',
+  website: 'இணையதளம்',
+  certifications: 'சான்றிதழ்கள்',
+  bookCall: 'அழைப்பை முன்பதிவு செய்',
 };
 
 const ur: EmailCopy = {
@@ -309,13 +304,12 @@ const ur: EmailCopy = {
   replyTitle: 'محمد نے جواب دیا ہے',
   yourMessage: 'آپ کا پیغام',
   replyHint: 'بات جاری رکھنے کے لیے اسی ای میل کا جواب دیں۔',
-  explore: 'پورٹ فولیو دیکھیں',
-  experience: 'تجربہ',
-  caseStudies: 'کیس اسٹڈیز',
-  contact: 'رابطہ',
   visit: 'سائٹ دیکھیں',
   why: 'آپ کو یہ ای میل اس لیے ملی کہ mohammedsufyan.com پر یہ پتہ استعمال ہوا تھا۔',
-  languages: 'سائٹ اپنی زبان میں کھولیں',
+  city: 'سان ہوزے، کیلیفورنیا',
+  website: 'ویب سائٹ',
+  certifications: 'اسناد',
+  bookCall: 'کال بک کریں',
 };
 
 const ar: EmailCopy = {
@@ -355,13 +349,12 @@ const ar: EmailCopy = {
   replyTitle: 'ردّ محمد على رسالتك',
   yourMessage: 'رسالتك',
   replyHint: 'للمتابعة، قم بالرد على هذه الرسالة.',
-  explore: 'استكشف الأعمال',
-  experience: 'الخبرة',
-  caseStudies: 'دراسات الحالة',
-  contact: 'تواصل',
   visit: 'زيارة الموقع',
   why: 'وصلتك هذه الرسالة لأن هذا العنوان استُخدم في mohammedsufyan.com.',
-  languages: 'افتح الموقع بلغتك',
+  city: 'سان خوسيه، كاليفورنيا',
+  website: 'الموقع',
+  certifications: 'الشهادات',
+  bookCall: 'حجز مكالمة',
 };
 
 export const EMAIL_COPY: Record<SiteLocaleId, EmailCopy> = {

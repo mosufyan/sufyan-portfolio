@@ -24,7 +24,7 @@
 <p align="center">
   <a href="https://github.com/mosufyan/sufyan-portfolio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/mosufyan/sufyan-portfolio/actions/workflows/ci.yml/badge.svg" /></a>
   <a href="https://www.mohammedsufyan.com/"><img alt="Live" src="https://img.shields.io/badge/site-mohammedsufyan.com-0ea5e9?style=flat" /></a>
-  <a href="./package.json"><img alt="Version" src="https://img.shields.io/badge/version-v1.12.6-22c55e?style=flat" /></a>
+  <a href="./package.json"><img alt="Version" src="https://img.shields.io/badge/version-v1.13.0-22c55e?style=flat" /></a>
   <img alt="Node" src="https://img.shields.io/badge/node-22+-339933?style=flat&logo=node.js&logoColor=white" />
   <img alt="Tests" src="https://img.shields.io/badge/tests-1000%2B_passing-10b981?style=flat" />
   <img alt="E2E" src="https://img.shields.io/badge/E2E-phone_·_tablet_·_desktop-8b5cf6?style=flat" />
@@ -178,6 +178,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | ⚙️ [Security configuration](./docs/SECURITY_CONFIGURATION.md) | Env, secrets, operational controls |
 | 💸 [External tools & costs](./docs/EXTERNAL_TOOLS_AND_COSTS.md) | Firebase, Upstash, Grok, Cloudflare, GCP |
 | 🧪 [Local testing](./docs/LOCAL_TESTING.md) | Run and test everything on your machine |
+| ✉️ [Emails](./docs/EMAILS.md) | Every email the site sends, with screenshots |
 | 📊 [Portfolio assessment](./docs/PORTFOLIO_ASSESSMENT.md) | Maturity scores, gaps, ops checklist |
 | 📱 [iPhone app](./ios/README.md) | Run, build and test the native app |
 
