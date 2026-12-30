@@ -157,7 +157,7 @@ CONTACT_TO_EMAIL=sufyan.net@gmail.com
 
 # Mail (pick one primary)
 RESEND_API_KEY=re_...
-RESEND_FROM_EMAIL="Portfolio <noreply@mohammedsufyan.com>"
+RESEND_FROM_EMAIL="Mohammed Sufyan <portfolio@contact.mohammedsufyan.com>"  # must use a domain verified in Resend
 
 # Bot challenge
 TURNSTILE_SECRET_KEY=0x...
@@ -275,7 +275,7 @@ sequenceDiagram
 |------|----------------|
 | Provider | **Resend** with your domain (not `resend.dev` for prod) |
 | DNS | SPF + DKIM (+ DMARC `p=quarantine` or `p=reject` once stable) |
-| From | `noreply@mohammedsufyan.com` or similar |
+| From | `portfolio@contact.mohammedsufyan.com` (the domain verified in Resend) |
 | Reply-To | Owner inbox |
 | Fallback | Gmail App Password only as backup; keep FormSubmit **off** |
 

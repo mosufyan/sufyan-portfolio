@@ -39,6 +39,20 @@ describe('email templates', () => {
     expect(mail.text).toContain('482913');
   });
 
+  it('asks people not to reply to code emails only', () => {
+    for (const locale of SITE_LOCALE_IDS) {
+      const { noReply } = EMAIL_COPY[locale];
+      const code = codeEmail({ ...style, locale }, { code: '482913', purpose: 'contact', minutes: 10, at });
+      const receipt = receiptEmail({ ...style, locale }, { reference: 'r1', subject: 'Role', message: 'Hello', at });
+      const reply = replyEmail({ ...style, locale }, { body: 'Hello' });
+      for (const part of ['html', 'text'] as const) {
+        expect(code[part]).toContain(noReply);
+        expect(receipt[part]).not.toContain(noReply);
+        expect(reply[part]).not.toContain(noReply);
+      }
+    }
+  });
+
   it('uses the same logo files as the site header, attached to the email', () => {
     expect(codeEmail(style, { code: '1', purpose: 'cv', minutes: 10, at }).html).toContain(`src="cid:${EMAIL_LOGO_CID}"`);
     const mark = fs.readFileSync(path.join(__dirname, '../src/components/BrandMark.tsx'), 'utf8') + fs.readFileSync(path.join(__dirname, '../src/brand/brandMark.ts'), 'utf8');

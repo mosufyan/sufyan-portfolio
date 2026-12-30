@@ -20,6 +20,8 @@ export interface EmailCopy {
   requestedLabel: string;
   neverShare: string;
   notYou: string;
+  /** Only on code emails: nobody reads replies to them. */
+  noReply: string;
   receiptSubject: string;
   receiptTitle: string;
   receiptIntro: string;
@@ -66,6 +68,7 @@ const en: EmailCopy = {
   requestedLabel: 'Requested',
   neverShare: 'Keep this code to yourself. Nobody from this site will ask you for it.',
   notYou: 'Not you? Ignore this email. Nothing happens without the code.',
+  noReply: 'This is an automated email. Please don’t reply.',
   receiptSubject: 'Your message has arrived',
   receiptTitle: 'Your message has arrived',
   receiptIntro: 'Thank you for getting in touch. Here is a copy for your records.',
@@ -111,6 +114,7 @@ const hi: EmailCopy = {
   requestedLabel: 'अनुरोध का समय',
   neverShare: 'यह कोड किसी को न बताएँ। इस साइट से कोई भी आपसे यह कोड नहीं माँगेगा।',
   notYou: 'आपने अनुरोध नहीं किया? इस ईमेल को अनदेखा करें। कोड के बिना कुछ नहीं होगा।',
+  noReply: 'यह एक स्वचालित ईमेल है। कृपया इसका जवाब न दें।',
   receiptSubject: 'आपका संदेश मिल गया',
   receiptTitle: 'आपका संदेश मिल गया',
   receiptIntro: 'संपर्क करने के लिए धन्यवाद। आपके रिकॉर्ड के लिए इसकी एक प्रति यहाँ है।',
@@ -156,6 +160,7 @@ const te: EmailCopy = {
   requestedLabel: 'కోరిన సమయం',
   neverShare: 'ఈ కోడ్‌ను ఎవరికీ చెప్పకండి. ఈ సైట్ నుండి ఎవరూ దీన్ని అడగరు.',
   notYou: 'మీరు కోరలేదా? ఈ ఇమెయిల్‌ను పట్టించుకోకండి. కోడ్ లేకుండా ఏమీ జరగదు.',
+  noReply: 'ఇది ఆటోమేటిక్‌గా పంపిన ఇమెయిల్. దయచేసి దీనికి సమాధానం ఇవ్వకండి.',
   receiptSubject: 'మీ సందేశం అందింది',
   receiptTitle: 'మీ సందేశం అందింది',
   receiptIntro: 'సంప్రదించినందుకు ధన్యవాదాలు. మీ రికార్డు కోసం ఒక కాపీ ఇక్కడ ఉంది.',
@@ -201,6 +206,7 @@ const kn: EmailCopy = {
   requestedLabel: 'ಕೋರಿದ ಸಮಯ',
   neverShare: 'ಈ ಕೋಡ್ ಅನ್ನು ಯಾರಿಗೂ ಹೇಳಬೇಡಿ. ಈ ಸೈಟ್‌ನಿಂದ ಯಾರೂ ಅದನ್ನು ಕೇಳುವುದಿಲ್ಲ.',
   notYou: 'ನೀವು ಕೋರಲಿಲ್ಲವೇ? ಈ ಇಮೇಲ್ ಅನ್ನು ನಿರ್ಲಕ್ಷಿಸಿ. ಕೋಡ್ ಇಲ್ಲದೆ ಏನೂ ಆಗುವುದಿಲ್ಲ.',
+  noReply: 'ಇದು ಸ್ವಯಂಚಾಲಿತ ಇಮೇಲ್. ದಯವಿಟ್ಟು ಇದಕ್ಕೆ ಉತ್ತರಿಸಬೇಡಿ.',
   receiptSubject: 'ನಿಮ್ಮ ಸಂದೇಶ ತಲುಪಿದೆ',
   receiptTitle: 'ನಿಮ್ಮ ಸಂದೇಶ ತಲುಪಿದೆ',
   receiptIntro: 'ಸಂಪರ್ಕಿಸಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು. ನಿಮ್ಮ ದಾಖಲೆಗಾಗಿ ಒಂದು ಪ್ರತಿ ಇಲ್ಲಿದೆ.',
@@ -246,6 +252,7 @@ const ta: EmailCopy = {
   requestedLabel: 'கோரிய நேரம்',
   neverShare: 'இந்தக் குறியீட்டை யாரிடமும் பகிர வேண்டாம். இந்தத் தளத்திலிருந்து யாரும் அதைக் கேட்க மாட்டார்கள்.',
   notYou: 'நீங்கள் கோரவில்லையா? இந்த மின்னஞ்சலைப் புறக்கணிக்கவும். குறியீடு இல்லாமல் எதுவும் நடக்காது.',
+  noReply: 'இது தானியங்கி மின்னஞ்சல். இதற்குப் பதிலளிக்க வேண்டாம்.',
   receiptSubject: 'உங்கள் செய்தி வந்து சேர்ந்தது',
   receiptTitle: 'உங்கள் செய்தி வந்து சேர்ந்தது',
   receiptIntro: 'தொடர்பு கொண்டதற்கு நன்றி. உங்கள் பதிவுக்காக ஒரு நகல் இங்கே உள்ளது.',
@@ -291,6 +298,7 @@ const ur: EmailCopy = {
   requestedLabel: 'درخواست کا وقت',
   neverShare: 'یہ کوڈ کسی کو نہ بتائیں۔ اس سائٹ سے کوئی آپ سے یہ کوڈ نہیں مانگے گا۔',
   notYou: 'یہ درخواست آپ نے نہیں کی؟ اس ای میل کو نظر انداز کریں۔ کوڈ کے بغیر کچھ نہیں ہوگا۔',
+  noReply: 'یہ ایک خودکار ای میل ہے۔ براہ کرم اس کا جواب نہ دیں۔',
   receiptSubject: 'آپ کا پیغام مل گیا',
   receiptTitle: 'آپ کا پیغام مل گیا',
   receiptIntro: 'رابطہ کرنے کا شکریہ۔ آپ کے ریکارڈ کے لیے ایک نقل یہاں ہے۔',
@@ -336,6 +344,7 @@ const ar: EmailCopy = {
   requestedLabel: 'وقت الطلب',
   neverShare: 'لا تشارك هذا الرمز مع أحد. لن يطلبه منك أي شخص من هذا الموقع.',
   notYou: 'لم تطلب ذلك؟ تجاهل هذه الرسالة. لن يحدث شيء بدون الرمز.',
+  noReply: 'هذه رسالة آلية. يُرجى عدم الرد عليها.',
   receiptSubject: 'وصلت رسالتك',
   receiptTitle: 'وصلت رسالتك',
   receiptIntro: 'شكرًا لتواصلك. إليك نسخة للاحتفاظ بها.',
