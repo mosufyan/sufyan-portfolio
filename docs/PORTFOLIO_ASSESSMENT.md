@@ -3,9 +3,9 @@
 Honest maturity review of **mohammedsufyan.com** after gold-path closure **and** production ops wiring.  
 Related: [SECURITY.md](./SECURITY.md) · [SECURITY_CONFIGURATION.md](./SECURITY_CONFIGURATION.md) · [EXTERNAL_TOOLS_AND_COSTS.md](./EXTERNAL_TOOLS_AND_COSTS.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [CI.md](./CI.md)
 
-**Reassessment date:** 2026-12-20 evening (PT), for v1.12.2, and updated the same night after v1.12.5 went live. Live site, headers, public endpoints, packages and GitHub's code scan were checked again. Since the last review: v1.8 to v1.12 (arcade insights and records, branded emails, more festive themes, rich arcade graphics), tighter list rules for visitors, one combined secret, a public repository with clean history, CI on GitHub again, and the iPhone app.
+**Reassessment date:** 2026-12-29 evening (PT), for v1.13.2. Checked again: the uptime record, live site, headers, private paths, GitHub alerts, packages, leaked secrets, browser security reports, and the code changed since v1.12.5.
 
-> Scores below are the current written assessment. Live production proof is from v1.12.5, the first version GitHub Actions deployed on its own from this repository.
+> Scores below are the current written assessment, and count v1.13.2 as released. Live proof was taken the same evening, from v1.12.6 and v1.13.0. The lighter script and the font fix were measured on a production build before release.
 
 ---
 
@@ -13,21 +13,22 @@ Related: [SECURITY.md](./SECURITY.md) · [SECURITY_CONFIGURATION.md](./SECURITY_
 
 | Goal | Realistic target | Where you are today |
 |------|------------------|---------------------|
-| Security | Defense-in-depth, no known high-severity gold-path gaps | **~98/100** (was 96 earlier the same evening, when GitHub's CodeQL results became visible for the first time with 16 open warnings. 15 are fixed and one was tested and closed as a false alarm, so none are open. Readiness 10/10, no package advisories, no leaked secrets, private paths return 404) |
-| Observability | Product telemetry + SRE hooks | **~99/100** (was 98: the listed gap — real-user Core Web Vitals — is closed, by device, plus section dwell time, scroll depth, skill-filter demand and role-fit runs, all readable by the Owner Assistant) |
-| Product polish | Recruiter-ready + control map | **~98/100** (was 99. The arcade graphics and the iPhone app add polish, but the main script is heavy at about 845 KB compressed, and translations are not reviewed yet. Earlier: "Does he fit your role?" job-description matcher, crawler-readable page + rich JSON-LD + hreflang, owner backup / restore, larger owner-assistant call view) |
-| **Overall** | World-class personal security portfolio | **~98/100** (was 97 earlier the same evening, before the code-scan warnings were closed) |
+| Security | Defense-in-depth, no known high-severity gold-path gaps | **~98/100** (unchanged. No open alerts from code scanning, secret scanning or Dependabot; 10 development-tool alerts were fixed on 2026-12-29. Readiness 10/10, private paths return 404. Still open: inline styles are allowed, and the domain's email policy only monitors) |
+| Observability | Product telemetry + SRE hooks | **~99/100** (unchanged. The 30-day uptime record is now proven. Earlier: the listed gap — real-user Core Web Vitals — is closed, by device, plus section dwell time, scroll depth, skill-filter demand and role-fit runs, all readable by the Owner Assistant) |
+| Product polish | Recruiter-ready + control map | **~99/100** (was 98. The main script is about 40% lighter, web fonts load for returning visitors again, and the owner had the translations checked by a native speaker. Earlier: "Does he fit your role?" job-description matcher, crawler-readable page + rich JSON-LD + hreflang, owner backup / restore, larger owner-assistant call view) |
+| **Overall** | World-class personal security portfolio | **~99/100** (was 98. All three things the last review asked for are done: the uptime month, checked translations and a lighter main script) |
 
-Live proof (2026-12-20, evening PT): production `/api/health` gold path **10/10**, `productionReady: true`, version **v1.12.5**, and `/api/uptime` returned **ok**.
+Live proof (2026-12-29, evening PT): production `/api/health` gold path **10/10**, `productionReady: true`, version **v1.12.6**, and `/api/uptime` returned **ok**.
 
-**Uptime clock:** started **2026-11-28 3:56 AM PT**, when UptimeRobot was marked live. By the evening of 2026-12-20, **22 full days** had elapsed. Thirty consecutive days land on **2026-12-28 about 3:56 AM PT**. The public site and `/api/uptime` were healthy at this reassessment. The UptimeRobot dashboard was not readable from this review, so a clean 22-day green streak is the calendar progress, not a downloaded incident log.
+**Uptime record: 30 days, no failures.** The site's own server logs show **8,502 UptimeRobot checks** from 2026-11-29 6:52 PM to 2026-12-29 6:47 PM PT. **Every one returned 200**, and the longest wait between two checks was 5.9 minutes, so none were missed. The clock started on 2026-11-28; logs are kept for 30 days, so the first day and a half is no longer in them. The UptimeRobot dashboard itself was not opened.
 
-**Why not 99?** The 30-day window is past the 20-day mark and still short of 30. Other 99 criteria are also still open:
+**What 99 needed, and where it stands:**
 
-1. Finish **~30 consecutive days** of UptimeRobot green (ends 2026-12-28). Confirm the dashboard stayed green across that window.
-2. Optional: `CSP_STRICT_STYLES=true` after `/api/csp-report` is quiet for style-src-elem/attr. Live status still reports `cspStrictStyles: false`.
-3. Translations reviewed by native speakers. The case-study section, also on this list before, is **done** and live with four case studies.
-4. Make the main script lighter.
+1. 30 consecutive days of UptimeRobot green: **done**, 2026-12-29.
+2. Translations checked by a native speaker: **done**, confirmed by the owner on 2026-12-29. This review did not check the wording itself.
+3. A lighter main script: **done** in v1.13.2, from about 870 KB to about 520 KB compressed.
+
+Still optional: `CSP_STRICT_STYLES=true`. **Not ready:** in the last 14 days, browsers still reported inline styles from the diagrams and the main script. Live status reports `cspStrictStyles: false`.
 
 ```mermaid
 %%{init: {'themeVariables': {'quadrant1Fill': '#064e3b', 'quadrant2Fill': '#4c1d95', 'quadrant3Fill': '#881337', 'quadrant4Fill': '#78350f', 'quadrant1TextFill': '#ecfdf5', 'quadrant2TextFill': '#f5f3ff', 'quadrant3TextFill': '#fff1f2', 'quadrant4TextFill': '#fffbeb', 'quadrantPointFill': '#fbbf24', 'quadrantPointTextFill': '#fbbf24'}}}%%
@@ -53,16 +54,27 @@ xychart-beta
   title "📊 Scorecard (axis zoomed to 90–100)"
   x-axis ["🛡️ Security", "🔭 Observability", "✨ Polish", "🎯 Hiring", "🏆 Overall"]
   y-axis "Score" 90 --> 100
-  bar [98, 99, 98, 98, 98]
+  bar [98, 99, 99, 98, 99]
 ```
 
 | Dimension | Score | Rationale |
 |-----------|------:|-----------|
-| **Security** | **98** (=) | **2026-12-20:** no open CodeQL warnings (15 fixed, one tested false alarm); Dependabot alerts are on; visitors can no longer list drafts or removed items; `main` needs the owner's approval; secret scanning and push protection are on. **v1.4.0:** `POST /api/telemetry/insights` (JSON only, origin check, telemetry switch + incident mode, 30/window per IP, every field bounded and allow-listed, skill labels charset-checked, 60-key cap). `POST /api/role-fit` (owner switch, incident mode, 8/window per IP, Turnstile, job description passed to the model only as quoted data, reply schema-validated with a model-free fallback, nothing stored). Backup / restore primary-owner only (delegates 403), 2 MB body only for bearer-token requests, every item re-validated by the console's own planners, restore never deletes, audited. Crawler snapshot only for search / preview bots (AI crawlers excluded), `?lang=` allow-listed, JSON-LD `<`-escaped. `enableRoleFit` optional + boolean in `firestore.rules` (rules test). Earlier: production CSP was blocking the inline theme boot script (stale hash, light-theme flash): fixed + `themeBootScriptHash.test.ts`. Booking URL: https + scheduler allow-list in `firestore.rules`, client save and render. `siteLocalesEnabled` validated in rules. Security review of the change set: no findings ≥ 8/10 confidence. Prior gold path + Owner Assistant always-confirm writes, actor-bound pending claim, delegate read/write matrix, settings/alerts Firestore sync + `settings_updated` audits, PTT origin/IP gate before multipart |
-| **Observability** | **99** (=) | **Real-user Web Vitals** (LCP, INP, CLS, FCP, TTFB; one sample per metric per page view; good / needs work / poor split and p75, phone vs desktop) and **engagement** (seconds and views per section, scroll depth 25–100 %, skill-filter demand, role-fit runs) as replica-mergeable counters in the durable telemetry. Owner dashboard + Owner Assistant `stats.get` `performance` / `engagement` charts. `role_fit` structured log. Earlier: `booking_click` engagement → owner KPI tile + digest. Prior stack + Owner Assistant asks/confirms/cancels/voice/realtime Prometheus counters and structured logs |
-| **Feature polish** | **98** (-1) | **2026-12-20:** rich graphics for all 16 arcade games and a native iPhone app; main script about 845 KB compressed. **v1.4.0:** role-fit matcher (hero, ⌘K; evidence per requirement, copy report, book a call; 8 languages), owner **Backup & Restore** with dry-run preview, Owner Assistant expand mode and slim call controls, `backup.summary` tool. Earlier: Book a Call (owner-controlled). Shareable multi-skill links with `?skill=` link previews (production previews were generic before: static `index.html` bypassed the OG handler — fixed). The whole visitor site in 8 languages, with an owner on/off per language and an owner panel to translate and correct CMS text, RTL for Urdu/Arabic. Light-theme contrast fixes. **Playwright + axe**: 105 E2E tests on desktop / tablet / mobile, all theme × accent combos, in CI before deploy |
+| **Security** | **98** (=) | **2026-12-29:** 10 Dependabot alerts fixed (`tar`, `hono`, `minimatch`; development tools only), none open; the new email signature was reviewed: visitor text is still escaped and the scheduling link stays behind the email code. **2026-12-20:** no open CodeQL warnings (15 fixed, one tested false alarm); Dependabot alerts are on; visitors can no longer list drafts or removed items; `main` needs the owner's approval; secret scanning and push protection are on. **v1.4.0:** `POST /api/telemetry/insights` (JSON only, origin check, telemetry switch + incident mode, 30/window per IP, every field bounded and allow-listed, skill labels charset-checked, 60-key cap). `POST /api/role-fit` (owner switch, incident mode, 8/window per IP, Turnstile, job description passed to the model only as quoted data, reply schema-validated with a model-free fallback, nothing stored). Backup / restore primary-owner only (delegates 403), 2 MB body only for bearer-token requests, every item re-validated by the console's own planners, restore never deletes, audited. Crawler snapshot only for search / preview bots (AI crawlers excluded), `?lang=` allow-listed, JSON-LD `<`-escaped. `enableRoleFit` optional + boolean in `firestore.rules` (rules test). Earlier: production CSP was blocking the inline theme boot script (stale hash, light-theme flash): fixed + `themeBootScriptHash.test.ts`. Booking URL: https + scheduler allow-list in `firestore.rules`, client save and render. `siteLocalesEnabled` validated in rules. Security review of the change set: no findings ≥ 8/10 confidence. Prior gold path + Owner Assistant always-confirm writes, actor-bound pending claim, delegate read/write matrix, settings/alerts Firestore sync + `settings_updated` audits, PTT origin/IP gate before multipart |
+| **Observability** | **99** (=) | **2026-12-29:** 30-day uptime record proven from server logs (8,502 checks, all 200). **Real-user Web Vitals** (LCP, INP, CLS, FCP, TTFB; one sample per metric per page view; good / needs work / poor split and p75, phone vs desktop) and **engagement** (seconds and views per section, scroll depth 25–100 %, skill-filter demand, role-fit runs) as replica-mergeable counters in the durable telemetry. Owner dashboard + Owner Assistant `stats.get` `performance` / `engagement` charts. `role_fit` structured log. Earlier: `booking_click` engagement → owner KPI tile + digest. Prior stack + Owner Assistant asks/confirms/cancels/voice/realtime Prometheus counters and structured logs |
+| **Feature polish** | **99** (+1) | **2026-12-29:** the CV studio, digital card, role fit, architecture, terminal and owner console load when first opened, and the PDF tools when a PDF is made; fonts load for returning visitors; translations checked by a native speaker. **2026-12-20:** rich graphics for all 16 arcade games and a native iPhone app. **v1.4.0:** role-fit matcher (hero, ⌘K; evidence per requirement, copy report, book a call; 8 languages), owner **Backup & Restore** with dry-run preview, Owner Assistant expand mode and slim call controls, `backup.summary` tool. Earlier: Book a Call (owner-controlled). Shareable multi-skill links with `?skill=` link previews (production previews were generic before: static `index.html` bypassed the OG handler — fixed). The whole visitor site in 8 languages, with an owner on/off per language and an owner panel to translate and correct CMS text, RTL for Urdu/Arabic. Light-theme contrast fixes. **Playwright + axe**: 105 E2E tests on desktop / tablet / mobile, all theme × accent combos, in CI before deploy |
 | **Hiring narrative** | **98** (=) | A recruiter can paste their posting and get requirement-by-requirement evidence in seconds; search engines and link unfurlers read the whole profile (credentials, education, skills) without running JavaScript. Earlier: recruiters can book time directly and send a filtered link ("his Kubernetes + Zero Trust experience"); site readable in the languages of Indian and Gulf hiring markets. Live control map + gold-path 10/10 + metrics + uptime vendor + owner AI ops surface |
-| **Overall** | **98** (=) | 99 needs the 30-day uptime window (2026-12-28), reviewed translations and a lighter main script |
+| **Overall** | **99** (+1) | The uptime month, checked translations and a lighter main script are all done |
+
+### What moved the needle (2026-12-29)
+
+| Before | After |
+|--------|-------|
+| Uptime was a calendar count, not a checked record | **30 days proven** from server logs: 8,502 checks, all 200, none missed |
+| 10 Dependabot alerts (2 high) in development tools | **All fixed**, none open |
+| Every visitor downloaded the owner console, CV studio and PDF tools at the start | They load when opened: main script **870 KB → 520 KB** compressed, with a size limit that keeps it there |
+| Fonts could fail for returning visitors: all 12 failed in a test with no saved copies | All 12 load in the same test |
+| Translations were machine-drafted and unchecked | The owner had them checked by a native speaker |
+| Site emails had no signature | Replies and message copies carry a signature; code emails keep one link ([EMAILS.md](./EMAILS.md)) |
 
 ### What moved the needle (2026-12-20)
 
@@ -148,7 +160,7 @@ Vendor inventory (incl. UptimeRobot, Sentry, Slack): [EXTERNAL_TOOLS_AND_COSTS.m
 | App Check Enforcement | **Done** |
 | Secrets green (one combined secret in Secret Manager → Cloud Run) | **Done** (gold path 10/10) |
 | `STRICT_PROD_HARDENING=true` | **Done** |
-| External uptime (UptimeRobot → `/api/uptime`) | **In progress** — clock started 2026-11-28; **22 of 30 days** elapsed as of 2026-12-20 evening PT. Live `/api/uptime` was ok. Confirm the UptimeRobot history stayed green. |
+| External uptime (UptimeRobot → `/api/uptime`) | **Done** — 30 days to 2026-12-29: 8,502 checks in the server logs, all 200 |
 | Deploy rules + indexes | **Done** (manual + automated on `main` via #56) |
 | CI/CD | **On** — GitHub Actions runs on every pull request; merging to `main` needs the owner's approval and then deploys. [CI.md](./CI.md) |
 
@@ -156,15 +168,14 @@ Vendor inventory (incl. UptimeRobot, Sentry, Slack): [EXTERNAL_TOOLS_AND_COSTS.m
 
 ## 📝 Residual (not blockers)
 
-1. UptimeRobot has passed **20+ days**. Keep it green through **2026-12-28**, then confirm the dashboard history before raising the score.
-2. The site is close to its download-size limits (9.18 of 9.5 MiB in total, 0.52 of 0.55 MiB for Tamil). Make it smaller before adding much more.
-3. Optionally enable `CSP_STRICT_STYLES=true` after Report-Only is quiet.  
-4. Spot-check Live Call + Owner Chat filters after each deploy.  
-5. **Translations are machine-drafted**: have native speakers review each language (or untick it in Site Controls). LinkedIn recommendations are translated too, so check those wordings with care. Architecture diagrams and the ATS text export stay English.  
-6. Web Vitals and engagement start at zero on deploy; give them a week of traffic before drawing conclusions.  
-7. Main script: about 845 KB compressed on the live site. Split it so phones load less at the start.
-8. From the 2026-12-19 security review: the live Firebase web key is limited to the site's own addresses, and the public repository starts from one clean commit, so older keys are not in its history. Treat public `/api/health` detail as intentional status rather than a secret leak.
-
+1. The site is close to its download-size limits (9.13 of 9.5 MiB in total, 0.52 of 0.55 MiB for Tamil). Make it smaller before adding much more.
+2. Enable `CSP_STRICT_STYLES=true` once the diagrams and main script stop using inline styles.
+3. Spot-check Live Call + Owner Chat filters after each deploy.
+4. New text is machine-drafted, so have a native speaker check it when it is added. Architecture diagrams and the ATS text export stay English.
+5. Web Vitals and engagement start at zero on deploy; give them a week of traffic before drawing conclusions.
+6. Firebase's database code is now the largest part of the main script. Loading it later is the next saving, if one is needed.
+7. From the 2026-12-19 security review: the live Firebase web key is limited to the site's own addresses, and the public repository starts from one clean commit, so older keys are not in its history. Treat public `/api/health` detail as intentional status rather than a secret leak.
+8. The domain's email policy (DMARC) is `p=none`, which only monitors, and no SPF record was found on the main domain. Confirm which address the site sends from, then tighten both.
 9. Look at GitHub's Security page now and then: code scanning, secret scanning and Dependabot alerts all report there.
 
-Honest answer: **~98 today**. 99 after the uptime month, reviewed translations and a lighter main script. 100 is not a claim any live site can prove.
+Honest answer: **~99 today**, once v1.13.2 is live. 100 is not a claim any live site can prove.

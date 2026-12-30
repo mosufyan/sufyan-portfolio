@@ -10,8 +10,8 @@ const ASSETS = path.join(DIST, 'assets');
 /** Total hashed JS under dist/assets (gzip not required — raw bytes). */
 /** Includes lazy Mermaid v12 diagram chunks (elk/cytoscape/katex) used by #security, festive scenes and the lazy arcade games (~0.25 MiB). */
 const MAX_TOTAL_JS_BYTES = 9.5 * 1024 * 1024;
-/** Largest single JS chunk (main SPA + Firebase/chat is ~2.5 MiB today). */
-const MAX_SINGLE_JS_BYTES = 3.0 * 1024 * 1024;
+/** Largest single JS chunk (main SPA + Firebase/chat is ~1.7 MiB; other windows load when opened). */
+const MAX_SINGLE_JS_BYTES = 2.0 * 1024 * 1024;
 /** Site-text dictionaries (src/i18n/dictionaries): a visitor loads one at most, so the total counts the largest. */
 const LANGUAGE_CHUNK = /^[a-z]{2}-[A-Z]{2}-[\w-]+\.js$/;
 const MAX_LANGUAGE_JS_BYTES = 0.55 * 1024 * 1024;

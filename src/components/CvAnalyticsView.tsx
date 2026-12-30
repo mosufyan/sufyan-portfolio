@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import html2canvas from 'html2canvas-pro';
-import { jsPDF } from 'jspdf';
 import {
   Activity,
   AlertTriangle,
@@ -413,6 +411,7 @@ export function CvAnalyticsPanel({
         );
         await new Promise((resolve) => setTimeout(resolve, 140));
 
+        const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas-pro'), import('jspdf')]);
         if (cancelled) return;
         const container = pdfHostRef.current;
         if (!container) {

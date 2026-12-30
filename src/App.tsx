@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { Wrench } from 'lucide-react';
 import { useFirebase } from './contexts/FirebaseContext';
@@ -17,20 +17,14 @@ import { parseArcadeHash, playableArcadeGames, type ArcadeGameId } from './arcad
 import type { ArcadeEvent } from './arcade/types';
 import Footer from './components/Footer';
 import { startSiteInsights, type SiteInsightsHandle } from './utils/siteInsightsBeacon';
-import ResumeModal from './components/ResumeModal';
 import AnnouncementsModal from './components/AnnouncementsModal';
 import CredentialModal from './components/CredentialModal';
 import CommandPalette from './components/CommandPalette';
 import DesktopScrollRail from './components/DesktopScrollRail';
-import EngineeringTerminal from './components/EngineeringTerminal';
 import UnifiedScrollHud, { type PortfolioReadingMode } from './components/UnifiedScrollHud';
-import DigitalCardModal from './components/DigitalCardModal';
-import RoleFitModal from './components/RoleFitModal';
 import { resolveBookingAccess } from './utils/booking';
-import OwnerConsolePage from './components/OwnerConsolePage';
 import OwnerSessionGuard from './components/OwnerSessionGuard';
 import ChatWidget from './components/ChatWidget';
-import SecurityArchitectureModal from './components/SecurityArchitectureModal';
 import BookingGate from './components/BookingGate';
 import { FestiveBackdrop, FestiveBanner, FestiveNavToggle, useActiveFestival } from './components/FestiveTheme';
 import AccessGateModal, {
@@ -43,6 +37,8 @@ import { trackEngagement } from './utils/engagementTelemetry';
 import { claimFirst, isOwnerDevice, markOwnerDevice, settleFirst } from './utils/uniqueVisitor';
 import { Certification } from './data/portfolioData';
 import { normalizeSelectedSkills, toggleSelectedSkill } from './utils/skillMatcher';
+import OpenedOnce, { WindowLoading } from './components/OpenedOnce';
+import { lazyWindow } from './utils/lazyWindow';
 import { parseSharedSkills } from './utils/skillShare';
 import {
   clearCvShareQueryFromBrowser,
@@ -55,7 +51,13 @@ import {
   type OwnerConsoleSectionId,
 } from './utils/ownerConsoleRouting';
 
-const ArcadeLauncher = lazy(() => import('./arcade/ArcadeLauncher'));
+const ArcadeLauncher = lazyWindow(() => import('./arcade/ArcadeLauncher'));
+const ResumeModal = lazyWindow(() => import('./components/ResumeModal'));
+const EngineeringTerminal = lazyWindow(() => import('./components/EngineeringTerminal'));
+const DigitalCardModal = lazyWindow(() => import('./components/DigitalCardModal'));
+const RoleFitModal = lazyWindow(() => import('./components/RoleFitModal'));
+const OwnerConsolePage = lazyWindow(() => import('./components/OwnerConsolePage'));
+const SecurityArchitectureModal = lazyWindow(() => import('./components/SecurityArchitectureModal'));
 
 function readSkillsFromUrl(): string[] {
   if (typeof window === 'undefined') return [];
@@ -710,11 +712,13 @@ export default function App() {
             {ownerViewActive ? (
               // The owner console is English-only: keep it LTR even when a visitor locale is RTL.
               <div dir="ltr" lang="en" translate="no" className="contents">
-                <OwnerConsolePage
-                  onBackToPortfolio={handleExitOwnerConsole}
-                  onOpenResume={openResume}
-                  initialSection={ownerConsoleSection}
-                />
+                <Suspense fallback={<WindowLoading />}>
+                  <OwnerConsolePage
+                    onBackToPortfolio={handleExitOwnerConsole}
+                    onOpenResume={openResume}
+                    initialSection={ownerConsoleSection}
+                  />
+                </Suspense>
               </div>
             ) : (
               <>
@@ -830,53 +834,61 @@ export default function App() {
           )}
 
           {features.enableTerminal && (
-            <EngineeringTerminal
-              isOpen={terminalOpen}
-              onClose={() => setTerminalOpen(false)}
-              onOpenResume={openResume}
-              onOpenDigitalCard={openDigitalCard}
-            />
+            <OpenedOnce open={terminalOpen}>
+              <EngineeringTerminal
+                isOpen={terminalOpen}
+                onClose={() => setTerminalOpen(false)}
+                onOpenResume={openResume}
+                onOpenDigitalCard={openDigitalCard}
+              />
+            </OpenedOnce>
           )}
 
           {features.enableRoleFit && (
-            <RoleFitModal
-              isOpen={roleFitOpen}
-              onClose={closeRoleFit}
-              onAccessExpired={reverifyRoleFit}
-              onBookCall={
-                resolveBookingAccess(features)
-                  ? () => {
-                      const access = resolveBookingAccess(features);
-                      setRoleFitOpen(false);
-                      if (!access) return;
-                      if (access.mode === 'gated') {
-                        openBookingGate();
-                        return;
+            <OpenedOnce open={roleFitOpen}>
+              <RoleFitModal
+                isOpen={roleFitOpen}
+                onClose={closeRoleFit}
+                onAccessExpired={reverifyRoleFit}
+                onBookCall={
+                  resolveBookingAccess(features)
+                    ? () => {
+                        const access = resolveBookingAccess(features);
+                        setRoleFitOpen(false);
+                        if (!access) return;
+                        if (access.mode === 'gated') {
+                          openBookingGate();
+                          return;
+                        }
+                        trackEngagement('booking_click');
+                        window.open(access.href, '_blank', 'noopener,noreferrer');
                       }
-                      trackEngagement('booking_click');
-                      window.open(access.href, '_blank', 'noopener,noreferrer');
-                    }
-                  : undefined
-              }
-            />
+                    : undefined
+                }
+              />
+            </OpenedOnce>
           )}
 
           {features.enableDigitalCard && (
-            <DigitalCardModal
-              isOpen={digitalCardOpen}
-              onClose={() => setDigitalCardOpen(false)}
-            />
+            <OpenedOnce open={digitalCardOpen}>
+              <DigitalCardModal
+                isOpen={digitalCardOpen}
+                onClose={() => setDigitalCardOpen(false)}
+              />
+            </OpenedOnce>
           )}
 
           {features.enableResumeStudio && (
-            <ResumeModal
-              isOpen={resumeOpen}
-              initialShareConfig={initialCvShare}
-              onClose={() => {
-                setResumeOpen(false);
-                clearCvShareQueryFromBrowser();
-              }}
-            />
+            <OpenedOnce open={resumeOpen}>
+              <ResumeModal
+                isOpen={resumeOpen}
+                initialShareConfig={initialCvShare}
+                onClose={() => {
+                  setResumeOpen(false);
+                  clearCvShareQueryFromBrowser();
+                }}
+              />
+            </OpenedOnce>
           )}
 
           <AccessGateModal
@@ -925,7 +937,9 @@ export default function App() {
             onClose={closeBookingGate}
           />
 
-          <SecurityArchitectureModal open={securityOpen} onClose={closeSecurity} />
+          <OpenedOnce open={securityOpen}>
+            <SecurityArchitectureModal open={securityOpen} onClose={closeSecurity} />
+          </OpenedOnce>
 
           {arcade.open && arcadeGames.length > 0 && !ownerViewActive && (
             <Suspense fallback={null}>

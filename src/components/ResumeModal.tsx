@@ -1,8 +1,6 @@
 import { Linkedin } from './icons/Linkedin';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import html2canvas from 'html2canvas-pro';
-import { jsPDF } from 'jspdf';
 import { AnimatePresence, motion } from 'motion/react';
 import { useModalPlacement } from '../hooks/useModalPlacement';
 import ModalHeaderScan from './ModalHeaderScan';
@@ -992,6 +990,7 @@ export default function ResumeModal({
         imgs.map((img) => (typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve()))
       );
 
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas-pro'), import('jspdf')]);
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
