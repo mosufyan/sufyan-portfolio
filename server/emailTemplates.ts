@@ -171,11 +171,11 @@ export function codeEmail(style: EmailStyle, d: { name?: string; code: string; p
   const hello = greeting(style.locale, d.name);
   const valid = c.validFor.replace('{n}', String(d.minutes));
   const rows: Row[] = [[c.forLabel, c.purposes[d.purpose]], [c.validLabel, valid], [c.requestedLabel, formatEmailTime(d.at, style.locale, d.timeZone)]];
-  const body = k.paragraph(`${esc(hello)}<br>${esc(c.codeIntro)}`) + k.code(c.codeLabel, d.code) + k.rows(rows) + k.paragraph(esc(c.neverShare), p.text, 15) + k.paragraph(esc(c.notYou), p.textMuted, 14);
+  const body = k.paragraph(`${esc(hello)}<br>${esc(c.codeIntro)}`) + k.code(c.codeLabel, d.code) + k.rows(rows) + k.paragraph(esc(c.neverShare), p.text, 15) + k.paragraph(`${esc(c.notYou)}<br>${esc(c.noReply)}`, p.textMuted, 14);
   return {
     subject: `${d.code} · ${c.codeSubject}`,
     html: shell(style, p, { title: c.codeTitle, preheader: `${c.codeIntro} ${valid}.`, body, footer: 'short' }),
-    text: plain([hello, c.codeIntro, '', `${c.codeLabel}: ${d.code}`, '', ...rows.map(([a, b]) => `${a}: ${b}`), '', c.neverShare, c.notYou], c.why),
+    text: plain([hello, c.codeIntro, '', `${c.codeLabel}: ${d.code}`, '', ...rows.map(([a, b]) => `${a}: ${b}`), '', c.neverShare, c.notYou, c.noReply], c.why),
   };
 }
 
